@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { haptic } from '@/hooks/useTelegram';
+import { useLang, useT } from '@/store/langStore';
 import { useUiStore } from '@/store/uiStore';
 import { stories } from './data';
 import { markStorySeen } from './StoriesRow';
@@ -17,6 +18,8 @@ export default function StoryViewer() {
 }
 
 function Viewer({ startIndex, onClose }: { startIndex: number; onClose: () => void }) {
+  const t = useT();
+  const lang = useLang();
   const setTab = useUiStore((s) => s.setTab);
   const [storyIdx, setStoryIdx] = useState(startIndex);
   const [slideIdx, setSlideIdx] = useState(0);
@@ -146,7 +149,7 @@ function Viewer({ startIndex, onClose }: { startIndex: number; onClose: () => vo
             <img src={story.cover} alt="" className="h-9 w-9 rounded-full object-cover ring-2 ring-white/80" />
             <div className="text-white">
               <p className="text-[14px] font-semibold leading-tight">PowerPlay</p>
-              <p className="text-[12px] leading-tight text-white/70">{story.title}</p>
+              <p className="text-[12px] leading-tight text-white/70">{story.title[lang]}</p>
             </div>
           </div>
         </div>
@@ -155,7 +158,7 @@ function Viewer({ startIndex, onClose }: { startIndex: number; onClose: () => vo
           onClick={onClose}
           className="absolute right-3 z-10 grid h-10 w-10 place-items-center rounded-full text-white"
           style={{ top: 'max(28px, calc(env(safe-area-inset-top) + 16px))' }}
-          aria-label="Yopish"
+          aria-label={t('common.close')}
         >
           <X size={24} />
         </button>
@@ -163,16 +166,16 @@ function Viewer({ startIndex, onClose }: { startIndex: number; onClose: () => vo
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-5" style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}>
           <motion.div key={`${storyIdx}-${slideIdx}-t`} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}>
             {slide.tag && (
-              <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur">{slide.tag}</span>
+              <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur">{slide.tag[lang]}</span>
             )}
-            <h3 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-white">{slide.title}</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-white/85">{slide.text}</p>
+            <h3 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-white">{slide.title[lang]}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-white/85">{slide.text[lang]}</p>
             {slide.cta && (
               <button
                 onClick={runCta}
                 className="pointer-events-auto mt-5 h-[52px] w-full rounded-2xl bg-white text-[15px] font-semibold text-ink active:scale-[0.98]"
               >
-                {slide.cta.label}
+                {slide.cta.label[lang]}
               </button>
             )}
           </motion.div>

@@ -7,7 +7,9 @@ import { useCart } from '@/hooks/useCart';
 import { haptic, openLink } from '@/hooks/useTelegram';
 import type { Product } from '@/lib/types';
 import { money } from '@/lib/utils';
+import { useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
+import { usePaymentLabel } from '@/components/features/cart/PaymentPicker';
 import { useUiStore } from '@/store/uiStore';
 
 interface TrustItem {
@@ -38,6 +40,8 @@ export default function ProductSheet() {
 }
 
 function Sheet({ product, onClose }: { product: Product; onClose: () => void }) {
+  const t = useT();
+  const paymentLabel = usePaymentLabel();
   const config = useShopStore((s) => s.config);
   const { addToCart } = useCart();
   const controls = useDragControls();
@@ -49,10 +53,12 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
     onClose();
   };
 
-  const trust: TrustItem[] = [{ icon: Truck, title: 'Yetkazib berish', text: 'Manzilingizgacha' }];
-  if (config?.address) trust.push({ icon: MapPin, title: "Do'kon", text: config.address, onClick: () => openLink(config.mapUrl) });
+  const trust: TrustItem[] = [
+    { icon: Truck, title: t('product.delivery'), text: t('product.deliveryText', { price: money(config?.deliveryPrice ?? 0) }) },
+  ];
+  if (config?.address) trust.push({ icon: MapPin, title: t('product.shop'), text: config.address, onClick: () => openLink(config.mapUrl) });
   if (config?.paymentMethods.length) {
-    trust.push({ icon: Wallet, title: "To'lov", text: config.paymentMethods.map((m) => m.label).join(' · '), wide: true });
+    trust.push({ icon: Wallet, title: t('product.payment'), text: config.paymentMethods.map(paymentLabel).join(' · '), wide: true });
   }
 
   return (
@@ -91,12 +97,12 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
             onClick={onClose}
             onPointerDown={(e) => e.stopPropagation()}
             className="absolute right-3.5 top-4 grid h-9 w-9 place-items-center rounded-full bg-white/90 text-ink shadow backdrop-blur"
-            aria-label="Yopish"
+            aria-label={t('common.close')}
           >
             <X size={18} strokeWidth={2.4} />
           </button>
           <div className="absolute bottom-3 left-4 flex gap-1.5">
-            {product.bestseller && <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold">🔥 Xit</span>}
+            {product.bestseller && <span className="rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold">{t('product.hit')}</span>}
             {product.premium && <span className="rounded-full bg-night/85 px-2.5 py-1 text-[11px] font-semibold text-white">💎 Premium</span>}
           </div>
         </div>
@@ -109,19 +115,19 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
             <p className="text-[26px] font-extrabold tracking-[-0.02em]">{money(product.price)}</p>
             {product.warranty && (
               <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-700">
-                <ShieldCheck size={15} strokeWidth={2.3} /> Kafolat: {product.warranty}
+                <ShieldCheck size={15} strokeWidth={2.3} /> {t('product.warranty', { w: product.warranty })}
               </span>
             )}
           </div>
 
           <div className="mt-4 flex items-center justify-between rounded-2xl bg-soft py-1.5 pl-4 pr-1.5">
-            <span className="text-[14px] font-semibold text-ink/70">Miqdor</span>
+            <span className="text-[14px] font-semibold text-ink/70">{t('product.qty')}</span>
             <div className="flex h-10 items-center rounded-xl bg-white px-0.5 shadow-sm">
-              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-9 w-9 place-items-center text-ink/70" aria-label="Kamaytirish">
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-9 w-9 place-items-center text-ink/70" aria-label={t('common.decrease')}>
                 <Minus size={17} strokeWidth={2.4} />
               </button>
               <span className="w-7 text-center text-[16px] font-bold tabular-nums">{qty}</span>
-              <button onClick={() => setQty((q) => Math.min(99, q + 1))} className="grid h-9 w-9 place-items-center text-ink/70" aria-label="Ko'paytirish">
+              <button onClick={() => setQty((q) => Math.min(99, q + 1))} className="grid h-9 w-9 place-items-center text-ink/70" aria-label={t('common.increase')}>
                 <Plus size={17} strokeWidth={2.4} />
               </button>
             </div>
@@ -131,7 +137,7 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
 
           {product.features.length > 0 && (
             <div className="mt-6">
-              <h3 className="text-[16px] font-bold">Afzalliklari va tarkibi</h3>
+              <h3 className="text-[16px] font-bold">{t('product.features')}</h3>
               <ul className="mt-3 space-y-2.5">
                 {product.features.map((f) => (
                   <li key={f} className="flex items-start gap-2.5 text-[15px]">
@@ -176,7 +182,7 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
             onClick={add}
             className="h-14 w-full whitespace-nowrap rounded-2xl bg-brand px-3 text-[15.5px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.7)]"
           >
-            Savatchaga qo'shish — {money(product.price * qty)}
+            {t('product.addFor', { price: money(product.price * qty) })}
           </motion.button>
         </div>
       </motion.div>

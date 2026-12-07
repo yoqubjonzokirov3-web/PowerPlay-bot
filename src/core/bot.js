@@ -19,13 +19,24 @@ export function createBot() {
   return bot;
 }
 
+const COMMANDS = [
+  { command: 'start', description: 'Botni ishga tushirish' },
+  { command: 'shop', description: "Do'konni ochish" },
+  { command: 'aloqa', description: 'Manzil va telefonlar' },
+  { command: 'help', description: 'Yordam' },
+];
+
 async function configureMenu() {
-  await bot.api.setMyCommands([
-    { command: 'start', description: 'Botni ishga tushirish' },
-    { command: 'shop', description: "Do'konni ochish" },
-    { command: 'aloqa', description: 'Manzil va telefonlar' },
-    { command: 'help', description: 'Yordam' },
-  ]);
+  await bot.api.setMyCommands(COMMANDS);
+
+  // /admin — menyuda faqat adminlarga ko'rinadi
+  for (const chatId of config.admin.telegramIds) {
+    await bot.api
+      .setMyCommands([...COMMANDS, { command: 'admin', description: 'Admin panel' }], {
+        scope: { type: 'chat', chat_id: Number(chatId) },
+      })
+      .catch((err) => console.warn(`⚠️  Admin menyusi o'rnatilmadi (${chatId}): ${err.description || err.message}`));
+  }
 
   if (config.webAppUrl.startsWith('https://')) {
     await bot.api.setChatMenuButton({

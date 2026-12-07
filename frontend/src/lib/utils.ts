@@ -21,11 +21,14 @@ export const prettyPhone = (p: string): string =>
   String(p).replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const MONTHS = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+const MONTHS = {
+  uz: ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'],
+  ru: ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+};
 
-export function dateTime(value: string | Date): string {
+export function dateTime(value: string | Date, lang: 'uz' | 'ru' = 'uz'): string {
   const d = new Date(value);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getDate()} ${MONTHS[lang][d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function date(value: string | Date): string {

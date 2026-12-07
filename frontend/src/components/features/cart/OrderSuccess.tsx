@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import type { Order } from '@/lib/types';
 import { money } from '@/lib/utils';
+import { useT } from '@/store/langStore';
 
 interface OrderSuccessProps {
   order: Order;
@@ -12,6 +13,7 @@ interface OrderSuccessProps {
 }
 
 export default function OrderSuccess({ order, showHomeButton, onHome }: OrderSuccessProps) {
+  const t = useT();
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center px-8 text-center">
       <motion.div
@@ -28,15 +30,15 @@ export default function OrderSuccess({ order, showHomeButton, onHome }: OrderSuc
           <Check size={46} strokeWidth={3} />
         </motion.span>
       </motion.div>
-      <h1 className="mt-7 text-[24px] font-extrabold tracking-[-0.02em]">Buyurtma qabul qilindi!</h1>
+      <h1 className="mt-7 text-[24px] font-extrabold tracking-[-0.02em]">{t('success.title')}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
-        Buyurtma <b className="text-ink">#{order.id}</b> — {money(order.total)}.
+        {t('success.order', { id: order.id, total: money(order.total) })}
         <br />
-        Menejerimiz tez orada bog'lanadi 🎧
+        {t('success.manager')}
       </p>
       {showHomeButton && (
         <button onClick={onHome} className="mt-8 h-[52px] rounded-2xl bg-ink px-8 text-[15px] font-semibold text-white">
-          Bosh sahifaga
+          {t('success.home')}
         </button>
       )}
     </div>

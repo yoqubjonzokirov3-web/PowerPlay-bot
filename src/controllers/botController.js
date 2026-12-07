@@ -72,6 +72,34 @@ export function registerBotHandlers(bot) {
     ),
   );
 
+  // Faqat ADMIN_TELEGRAM_IDS dagi foydalanuvchilar uchun: admin panelga kirish tugmasi
+  bot.command('admin', async (ctx, next) => {
+    const id = String(ctx.from?.id ?? '');
+    const admins = config.admin.telegramIds;
+
+    if (!admins.length) {
+      // Hali sozlanmagan — do'kon egasi o'z ID'sini bilib olishi uchun
+      return ctx.reply(
+        [
+          '🔐 Admin hali sozlanmagan.',
+          `Sizning Telegram ID: <code>${id}</code>`,
+          '',
+          "Uni Render → Environment'da <code>ADMIN_TELEGRAM_IDS</code> ga yozing va servisni qayta ishga tushiring.",
+        ].join('\n'),
+        { parse_mode: 'HTML' },
+      );
+    }
+    // Boshqalar uchun bu buyruq yo'qdek — oddiy xabar kabi javob oladi
+    if (!admins.includes(id)) return next();
+    if (!hasWebApp()) return ctx.reply("WEBAPP_URL sozlanmagan — admin panel manzili noma'lum.");
+
+    const url = `${config.webAppUrl}/admin`;
+    await ctx.reply('🔐 <b>Admin panel</b>\nBuyurtmalar va mahsulotlarni boshqarish 👇', {
+      parse_mode: 'HTML',
+      reply_markup: new InlineKeyboard().webApp('📱 Telegram ichida ochish', url).row().url('🌐 Brauzerda ochish', url),
+    });
+  });
+
   bot.on('message:contact', async (ctx) => {
     const { contact } = ctx.message;
     if (contact.user_id && contact.user_id !== ctx.from.id) {

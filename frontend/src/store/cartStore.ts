@@ -6,11 +6,8 @@ const MAX_QTY = 99;
 
 interface CartState {
   lines: CartLine[];
-  /** Order bump (qo'shimcha USB-C kabel) yoqilganmi */
-  bump: boolean;
   add: (productId: number, qty?: number) => void;
   setQty: (productId: number, qty: number) => void;
-  setBump: (value: boolean) => void;
   /** Katalogda yo'q mahsulotlarni savatchadan olib tashlash */
   prune: (availableIds: number[]) => void;
   clear: () => void;
@@ -20,7 +17,6 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       lines: [],
-      bump: false,
 
       add: (productId, qty = 1) =>
         set((s) => {
@@ -40,8 +36,6 @@ export const useCartStore = create<CartState>()(
               : s.lines.map((l) => (l.productId === productId ? { ...l, qty: Math.min(MAX_QTY, qty) } : l)),
         })),
 
-      setBump: (bump) => set({ bump }),
-
       prune: (availableIds) =>
         set((s) => {
           const ids = new Set(availableIds);
@@ -49,12 +43,12 @@ export const useCartStore = create<CartState>()(
           return lines.length === s.lines.length ? s : { lines };
         }),
 
-      clear: () => set({ lines: [], bump: false }),
+      clear: () => set({ lines: [] }),
     }),
     {
       name: 'pp-cart',
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ lines, bump }) => ({ lines, bump }),
+      partialize: ({ lines }) => ({ lines }),
     },
   ),
 );

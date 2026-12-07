@@ -1,12 +1,17 @@
 'use client';
 
-import { ChevronRight, MapPin, Phone, Wallet, type LucideIcon } from 'lucide-react';
+import { ChevronRight, MapPin, Phone, Truck, Wallet, type LucideIcon } from 'lucide-react';
+import PaymentLogo from '@/components/features/cart/PaymentLogo';
+import { usePaymentLabel } from '@/components/features/cart/PaymentPicker';
 import { haptic, openLink } from '@/hooks/useTelegram';
-import { prettyPhone } from '@/lib/utils';
+import { money, prettyPhone } from '@/lib/utils';
+import { useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 
-/** Do'kon manzili, telefonlar va to'lov turlari */
+/** Do'kon manzili, telefonlar, yetkazib berish va to'lov turlari */
 export default function ShopInfo() {
+  const t = useT();
+  const paymentLabel = usePaymentLabel();
   const config = useShopStore((s) => s.config);
   if (!config) return null;
 
@@ -21,7 +26,7 @@ export default function ShopInfo() {
       >
         <IconBox icon={MapPin} />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-muted">Do'kon manzili</p>
+          <p className="text-[12px] text-muted">{t('info.address')}</p>
           <p className="text-[14.5px] font-semibold">{config.address}</p>
         </div>
         <ChevronRight size={18} className="shrink-0 text-muted" />
@@ -36,21 +41,32 @@ export default function ShopInfo() {
         >
           <IconBox icon={Phone} />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-muted">Aloqa uchun</p>
+            <p className="text-[12px] text-muted">{t('info.phone')}</p>
             <p className="text-[14.5px] font-semibold tabular-nums">{prettyPhone(p)}</p>
           </div>
           <ChevronRight size={18} className="shrink-0 text-muted" />
         </a>
       ))}
 
+      <div className="flex items-center gap-3 border-t border-line px-4 py-3.5">
+        <IconBox icon={Truck} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] text-muted">{t('info.delivery')}</p>
+          <p className="text-[14.5px] font-semibold">{t('info.deliveryText', { price: money(config.deliveryPrice) })}</p>
+        </div>
+      </div>
+
       <div className="flex items-start gap-3 border-t border-line px-4 py-3.5">
         <IconBox icon={Wallet} />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] text-muted">To'lov turlari</p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <p className="text-[12px] text-muted">{t('info.payments')}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {config.paymentMethods.map((m) => (
-              <span key={m.id} className="rounded-full bg-white px-2.5 py-1 text-[12.5px] font-semibold shadow-sm">
-                {m.label}
+              <span key={m.id} className="flex h-9 items-center gap-1.5 rounded-xl bg-white pl-1.5 pr-2.5 text-[12.5px] font-semibold shadow-sm">
+                <span className="flex h-6 w-10 items-center justify-center overflow-hidden text-ink/70">
+                  <PaymentLogo id={m.id} size={16} className="h-6 w-10 object-contain" />
+                </span>
+                {paymentLabel(m)}
               </span>
             ))}
           </div>

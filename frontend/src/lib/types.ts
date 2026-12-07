@@ -18,21 +18,14 @@ export interface PaymentMethod {
   label: string;
 }
 
-export interface OrderBump {
-  id: string;
-  name: string;
-  price: number;
-  imageUrl: string;
-}
-
 export interface ShopConfig {
   shopName: string;
   currency: string;
   address: string;
   mapUrl: string;
   phones: string[];
-  orderBump: OrderBump | null;
   paymentMethods: PaymentMethod[];
+  /** Yetkazib berishning eng kam narxi (USD). Aniq narx manzilga qarab belgilanadi */
   deliveryPrice: number;
   categories: string[];
 }
@@ -79,7 +72,6 @@ export interface Order {
 
 export interface NewOrder {
   items: { productId: number; qty: number }[];
-  bump: boolean;
   phone: string;
   location: string;
   latitude: number | null;
@@ -100,7 +92,15 @@ export type ProductInput = Omit<Product, 'id'>;
 
 // ── Mini App holati ──────────────────────────────────
 
-export type Tab = 'home' | 'catalog' | 'cart' | 'profile';
+export type Tab = 'home' | 'catalog' | 'cart' | 'info' | 'profile';
+
+export interface SavedAddress {
+  id: string;
+  label: string;
+  address: string;
+  lat: number | null;
+  lng: number | null;
+}
 
 export interface CartLine {
   productId: number;
@@ -115,6 +115,7 @@ export interface TelegramUser {
   last_name?: string;
   username?: string;
   photo_url?: string;
+  language_code?: string;
 }
 
 type Callback = () => void;
@@ -128,6 +129,7 @@ export interface TelegramWebApp {
   expand(): void;
   close(): void;
   openLink(url: string): void;
+  showConfirm(message: string, cb: (ok: boolean) => void): void;
   setHeaderColor(color: string): void;
   setBackgroundColor(color: string): void;
   setBottomBarColor(color: string): void;

@@ -6,6 +6,7 @@ import { Check, Plus } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import type { Product } from '@/lib/types';
 import { money } from '@/lib/utils';
+import { useT } from '@/store/langStore';
 import { useUiStore } from '@/store/uiStore';
 
 interface ProductCardProps {
@@ -14,6 +15,7 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, compact = false }: ProductCardProps) {
+  const t = useT();
   const openProduct = useUiStore((s) => s.openProduct);
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
@@ -39,7 +41,7 @@ export default function ProductCard({ product, compact = false }: ProductCardPro
         <img src={product.imageUrl} alt={product.name} loading="lazy" className="h-full w-full object-cover" />
         {product.bestseller && (
           <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-[3px] text-[10px] font-semibold text-ink backdrop-blur">
-            🔥 Xit
+            {t('product.hit')}
           </span>
         )}
         {product.premium && (
@@ -57,7 +59,7 @@ export default function ProductCard({ product, compact = false }: ProductCardPro
           <motion.button
             whileTap={{ scale: 0.85 }}
             onClick={quickAdd}
-            aria-label="Savatchaga qo'shish"
+            aria-label={t('product.add')}
             className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-white transition-colors ${added ? 'bg-ok' : 'bg-ink'}`}
           >
             <AnimatePresence mode="wait" initial={false}>

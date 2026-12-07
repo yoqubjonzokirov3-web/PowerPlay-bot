@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import CartScreen from '@/components/features/cart/CartScreen';
 import CatalogScreen from '@/components/features/catalog/CatalogScreen';
 import HomeScreen from '@/components/features/home/HomeScreen';
+import InfoScreen from '@/components/features/info/InfoScreen';
 import Onboarding from '@/components/features/onboarding/Onboarding';
 import ProductSheet from '@/components/features/product/ProductSheet';
 import ProfileScreen from '@/components/features/profile/ProfileScreen';
@@ -13,6 +14,8 @@ import Toast from '@/components/ui/Toast';
 import { cloudGet, cloudSet, useBackButton } from '@/hooks/useTelegram';
 import type { Tab } from '@/lib/types';
 import { storage } from '@/lib/utils';
+import { useAddressStore } from '@/store/addressStore';
+import { useLang } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 import BottomNavigation from './BottomNavigation';
@@ -24,18 +27,25 @@ const SCREENS: Record<Tab, ComponentType> = {
   home: HomeScreen,
   catalog: CatalogScreen,
   cart: CartScreen,
+  info: InfoScreen,
   profile: ProfileScreen,
 };
 
 /** Mini App: onboarding (bir marta) → do'kon */
 export default function AppShell() {
+  const lang = useLang();
   const [onboarded, setOnboarded] = useState<boolean | null>(() => (storage.get(ONBOARDED_KEY, false) ? true : null));
 
   useEffect(() => {
     const { load, loadAccount } = useShopStore.getState();
     load();
     loadAccount();
+    useAddressStore.getState().syncFromCloud();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     if (onboarded !== null) return;

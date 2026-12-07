@@ -5,7 +5,7 @@ Telegram Bot + Node.js API (**Render**) va Next.js Mini App + Admin Panel (**Ver
 ```text
 PowerPlay/
 ├── src/                          # Backend (Express + grammY + Prisma) → Render
-│   ├── config/default.js         # sozlamalar (.env, do'kon ma'lumotlari, order bump, to'lov turlari)
+│   ├── config/default.js         # sozlamalar (.env, do'kon ma'lumotlari, to'lov turlari, yetkazib berish narxi)
 │   ├── core/bot.js               # bot: polling / webhook / off, Mini App menyu tugmasi
 │   ├── controllers/  models/  routes/  middlewares/
 │   └── index.js                  # CORS (WEBAPP_URL + CORS_ORIGINS), /api/*
@@ -57,6 +57,7 @@ npm run dev
 | Admin Panel | http://localhost:3000/admin   |
 
 - Admin login va parol — backend `.env`: `ADMIN_USERNAME` / `ADMIN_PASSWORD`.
+- Botda `/admin` — admin panel tugmasi, faqat admin Telegram ID'lari uchun. Ro'yxat `src/config/default.js` da (`admin.telegramIds`); `ADMIN_TELEGRAM_IDS` (vergul bilan) berilsa, o'sha ishlatiladi.
 - Mini App'ni brauzerda Telegram'siz sinash: `DEV_AUTH=true` — test foydalanuvchi nomidan (faqat localhost so'rovlarida).
 - Prod bot ishga tushgandan keyin lokal `.env` da `BOT_MODE=off` qiling — aks holda lokal polling prod webhook'ni o'chiradi.
 
@@ -72,7 +73,7 @@ npm run dev
 | Health check   | `/api/health`                                 |
 | Region         | Ohio (Neon `us-east-2` ga yaqin)              |
 
-Environment: `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `BOT_TOKEN`, `BOT_MODE=webhook`, `BOT_WEBHOOK_SECRET`, `WEBAPP_URL` (Vercel manzili), `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET`. Webhook manzili `RENDER_EXTERNAL_URL` dan avtomatik olinadi.
+Environment: `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `BOT_TOKEN`, `BOT_MODE=webhook`, `BOT_WEBHOOK_SECRET`, `WEBAPP_URL` (Vercel manzili), `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `JWT_SECRET`, `ADMIN_TELEGRAM_IDS`. Webhook manzili `RENDER_EXTERNAL_URL` dan avtomatik olinadi.
 
 > Bepul rejada server 15 daqiqa jim tursa uxlaydi; Telegram xabari yoki birinchi so'rov uni ~30–50 soniyada uyg'otadi.
 
@@ -103,7 +104,9 @@ Deploy'dan keyin Render'da `WEBAPP_URL` ni Vercel manziliga qo'ying — bot **"�
 ## Sozlash
 
 - **Narxlar** — faqat bitta narx, AQSh dollarida (`$`), chegirma yo'q. Bazada `Decimal(10,2)`.
-- **Do'kon manzili, telefonlar, to'lov turlari, order bump**: `src/config/default.js`
+- **Do'kon manzili, telefonlar, to'lov turlari, yetkazib berish narxi (kamida $5)**: `src/config/default.js`
+- **Logotiplar**: do'kon logosi — `frontend/public/images/logo.png`; to'lov logolari — `frontend/public/images/payments/click.png`, `payme.png`, `paynet.png`
 - **Kafolat** — har bir mahsulotga alohida (Admin → Mahsulotlar → "Kafolat", masalan `12 oy`). Bo'sh qolsa, Mini App'da ko'rsatilmaydi.
-- **Story'lar**: `frontend/src/components/features/stories/data.ts` — sharhlar namuna matn, haqiqiy mijoz sharhlari bilan almashtiring.
+- **Story'lar**: `frontend/src/components/features/stories/data.ts` (o'zbek va rus tilida).
+- **Tillar**: Mini App matnlari — `frontend/src/lib/i18n.ts` (uz / ru).
 - **Rasmlar**: Unsplash (bepul litsenziya). Admin Paneldan istalgan rasm URL'ini qo'yish mumkin.

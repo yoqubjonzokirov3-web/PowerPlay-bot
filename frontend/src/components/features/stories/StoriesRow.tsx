@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { storage } from '@/lib/utils';
+import { useLang } from '@/store/langStore';
 import { useUiStore } from '@/store/uiStore';
 import { stories } from './data';
 
@@ -16,6 +17,7 @@ export function markStorySeen(id: string) {
 }
 
 export default function StoriesRow() {
+  const lang = useLang();
   const openStory = useUiStore((s) => s.openStory);
   const [seen, setSeen] = useState<string[]>(() => storage.get<string[]>(SEEN_KEY, []));
 
@@ -37,10 +39,10 @@ export default function StoriesRow() {
               }`}
             >
               <div className="rounded-full bg-white p-[2.5px]">
-                <img src={s.cover} alt={s.title} className="h-[58px] w-[58px] rounded-full object-cover" loading="lazy" />
+                <img src={s.cover} alt={s.title[lang]} className="h-[58px] w-[58px] rounded-full object-cover" loading="lazy" />
               </div>
             </div>
-            <span className={`w-full truncate text-center text-[11.5px] ${isSeen ? 'text-muted' : 'font-medium'}`}>{s.title}</span>
+            <span className={`w-full truncate text-center text-[11.5px] ${isSeen ? 'text-muted' : 'font-medium'}`}>{s.title[lang]}</span>
           </button>
         );
       })}

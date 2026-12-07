@@ -2,27 +2,18 @@
 
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
-import { ArrowRight, BadgeCheck, PackageCheck, Search, ShoppingBag, Star, Truck, Zap } from 'lucide-react';
+import { ArrowRight, BadgeCheck, PackageCheck, Search, ShoppingBag, Star } from 'lucide-react';
+import Logo from '@/components/ui/Logo';
 import { haptic } from '@/hooks/useTelegram';
+import type { TKey } from '@/lib/i18n';
+import { useT } from '@/store/langStore';
 
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=900&q=80&auto=format&fit=crop`;
 
-const SLIDES: { title: string; text: string; visual: ReactNode }[] = [
-  {
-    title: 'Telefon yoki gadjetlaringizga ishonchli aksessuar izlayapsizmi?',
-    text: 'Biz sifatli va zamonaviy aksessuarlarni tez yetkazib beramiz.',
-    visual: <ProblemVisual />,
-  },
-  {
-    title: 'Bu qanday ishlaydi?',
-    text: '1-2-3 qadamda barchasi tayyor.',
-    visual: <StepsVisual />,
-  },
-  {
-    title: '10,000+ odam allaqachon biz bilan.',
-    text: "Siz ham bizga qo'shiling?",
-    visual: <ProofVisual />,
-  },
+const SLIDES: { title: TKey; text: TKey; visual: ReactNode }[] = [
+  { title: 'ob.s1.title', text: 'ob.s1.text', visual: <ProblemVisual /> },
+  { title: 'ob.s2.title', text: 'ob.s2.text', visual: <StepsVisual /> },
+  { title: 'ob.s3.title', text: 'ob.s3.text', visual: <ProofVisual /> },
 ];
 
 const variants: Variants = {
@@ -32,6 +23,7 @@ const variants: Variants = {
 };
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
+  const t = useT();
   const [[index, dir], setPage] = useState<[number, number]>([0, 0]);
   const last = index === SLIDES.length - 1;
   const slide = SLIDES[index];
@@ -51,14 +43,12 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     <div className="mx-auto flex min-h-[100dvh] max-w-[480px] flex-col overflow-hidden bg-white">
       <header className="flex items-center justify-between px-5" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
         <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-[10px] bg-brand text-white">
-            <Zap size={17} fill="currentColor" strokeWidth={0} />
-          </div>
+          <Logo size={40} radius={10} />
           <span className="text-[16px] font-extrabold tracking-[-0.02em]">PowerPlay</span>
         </div>
         {!last && (
           <button onClick={finish} className="rounded-full px-3 py-1.5 text-[13px] font-medium text-muted">
-            O'tkazib yuborish
+            {t('ob.skip')}
           </button>
         )}
       </header>
@@ -85,8 +75,8 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           >
             <div className="relative flex flex-1 items-center justify-center">{slide.visual}</div>
             <div className="pb-4 pt-6">
-              <h1 className="text-[27px] font-extrabold leading-[1.15] tracking-[-0.025em]">{slide.title}</h1>
-              <p className="mt-3 text-[16px] leading-relaxed text-muted">{slide.text}</p>
+              <h1 className="text-[27px] font-extrabold leading-[1.15] tracking-[-0.025em]">{t(slide.title)}</h1>
+              <p className="mt-3 text-[16px] leading-relaxed text-muted">{t(slide.text)}</p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -95,7 +85,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       <footer className="px-5" style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}>
         <div className="mb-5 flex items-center gap-1.5">
           {SLIDES.map((_, i) => (
-            <button key={i} onClick={() => go(i)} aria-label={`Slayd ${i + 1}`} className="py-2">
+            <button key={i} onClick={() => go(i)} aria-label={t('ob.slide', { n: i + 1 })} className="py-2">
               <motion.div
                 initial={false}
                 animate={{ width: i === index ? 26 : 8, backgroundColor: i === index ? '#4f46e5' : '#dfe2ea' }}
@@ -111,7 +101,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
           onClick={() => (last ? finish() : go(index + 1))}
           className="flex h-[58px] w-full items-center justify-center gap-2 rounded-[20px] bg-ink text-[17px] font-semibold text-white shadow-[0_14px_30px_-12px_rgba(12,14,31,0.6)]"
         >
-          {last ? 'Boshla' : 'Keyingi'}
+          {last ? t('ob.start') : t('ob.next')}
           <ArrowRight size={19} strokeWidth={2.4} />
         </motion.button>
       </footer>
@@ -120,6 +110,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 }
 
 function ProblemVisual() {
+  const t = useT();
   return (
     <div className="relative h-full max-h-[400px] w-full">
       <div className="absolute inset-0 overflow-hidden rounded-[32px] bg-night">
@@ -133,31 +124,18 @@ function ProblemVisual() {
         className="absolute -left-1 top-6 flex items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-xl"
       >
         <BadgeCheck size={20} className="text-brand" />
-        <span className="text-[13px] font-semibold">100% original</span>
-      </motion.div>
-      <motion.div
-        initial={{ y: 16, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.4 }}
-        className="absolute -right-1 bottom-8 flex items-center gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 shadow-xl"
-      >
-        <div className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-          <Truck size={17} />
-        </div>
-        <div>
-          <p className="text-[13px] font-semibold leading-tight">Tez yetkazish</p>
-          <p className="text-[11px] text-muted">Shahar ichida 1 kunda</p>
-        </div>
+        <span className="text-[13px] font-semibold">{t('ob.s1.original')}</span>
       </motion.div>
     </div>
   );
 }
 
 function StepsVisual() {
+  const t = useT();
   const steps = [
-    { icon: Search, title: 'Tanlang', text: 'Katalogdan kerakli aksessuarni toping', color: 'bg-brand-50 text-brand' },
-    { icon: ShoppingBag, title: "Savatchaga qo'shing", text: 'Bir bosishda — sahifadan chiqmasdan', color: 'bg-amber-50 text-amber-600' },
-    { icon: PackageCheck, title: 'Qabul qiling', text: 'Eshigingizgacha yetkazib beramiz', color: 'bg-emerald-50 text-emerald-600' },
+    { icon: Search, title: t('ob.step1.title'), text: t('ob.step1.text'), color: 'bg-brand-50 text-brand' },
+    { icon: ShoppingBag, title: t('ob.step2.title'), text: t('ob.step2.text'), color: 'bg-amber-50 text-amber-600' },
+    { icon: PackageCheck, title: t('ob.step3.title'), text: t('ob.step3.text'), color: 'bg-emerald-50 text-emerald-600' },
   ];
   return (
     <div className="relative w-full">
@@ -188,40 +166,21 @@ function StepsVisual() {
 }
 
 function ProofVisual() {
-  const people: [string, string][] = [
-    ['A', 'bg-brand'],
-    ['J', 'bg-amber-500'],
-    ['M', 'bg-emerald-500'],
-    ['S', 'bg-rose-500'],
-    ['D', 'bg-sky-500'],
-  ];
+  const t = useT();
   return (
     <div className="relative h-full max-h-[400px] w-full overflow-hidden rounded-[32px] bg-night">
       <img src={img('1628911771814-5d61388efbf7')} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" draggable={false} />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(79,70,229,0.55),transparent_65%)]" />
       <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white">
-        <div className="flex -space-x-2.5">
-          {people.map(([l, c], i) => (
-            <motion.div
-              key={l}
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.1 + i * 0.07, type: 'spring', stiffness: 400, damping: 20 }}
-              className={`grid h-11 w-11 place-items-center rounded-full text-[15px] font-bold ring-[3px] ring-night ${c}`}
-            >
-              {l}
-            </motion.div>
-          ))}
-        </div>
         <motion.p
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.35 }}
-          className="mt-5 text-[56px] font-extrabold leading-none tracking-[-0.04em]"
+          transition={{ delay: 0.15 }}
+          className="text-[56px] font-extrabold leading-none tracking-[-0.04em]"
         >
           10,000+
         </motion.p>
-        <p className="mt-2 text-[14px] text-white/75">mamnun mijozlar</p>
+        <p className="mt-2 text-[14px] text-white/75">{t('ob.s3.happy')}</p>
         <div className="mt-5 flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2 backdrop-blur">
           {[0, 1, 2, 3, 4].map((i) => (
             <Star key={i} size={16} className="text-amber-400" fill="currentColor" strokeWidth={0} />

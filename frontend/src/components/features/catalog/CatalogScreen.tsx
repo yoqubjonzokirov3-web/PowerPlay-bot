@@ -5,12 +5,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { PackageSearch, Search, X } from 'lucide-react';
 import ProductCard, { ProductCardSkeleton } from '@/components/features/product/ProductCard';
 import { haptic } from '@/hooks/useTelegram';
+import { useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 
 const BUILT_IN = ['all', 'bestseller', 'premium'];
 
 export default function CatalogScreen() {
+  const t = useT();
   const products = useShopStore((s) => s.products);
   const config = useShopStore((s) => s.config);
   const loading = useShopStore((s) => s.loading);
@@ -22,12 +24,12 @@ export default function CatalogScreen() {
 
   const filters = useMemo(
     () => [
-      { id: 'all', label: 'Barchasi' },
-      { id: 'bestseller', label: "🔥 Eng ko'p sotilganlar" },
+      { id: 'all', label: t('common.all') },
+      { id: 'bestseller', label: t('catalog.bestseller') },
       { id: 'premium', label: '💎 Premium' },
       ...(config?.categories ?? []).map((c) => ({ id: c, label: c })),
     ],
-    [config],
+    [config, t],
   );
 
   const list = useMemo(() => {
@@ -45,8 +47,8 @@ export default function CatalogScreen() {
     <div className="pb-nav">
       <div className="sticky top-0 z-30 bg-white/90 pb-3 backdrop-blur-xl" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
         <div className="flex items-baseline justify-between px-4">
-          <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">Katalog</h1>
-          {!loading && <span className="text-[13px] font-medium text-muted">{list.length} ta mahsulot</span>}
+          <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">{t('catalog.title')}</h1>
+          {!loading && <span className="text-[13px] font-medium text-muted">{t('common.items', { n: list.length })}</span>}
         </div>
 
         <div className="mt-3 px-4">
@@ -55,14 +57,14 @@ export default function CatalogScreen() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Aksessuar qidirish..."
+              placeholder={t('catalog.search')}
               className="h-full flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
             />
             {query && (
               <button
                 onClick={() => setQuery('')}
                 className="grid h-6 w-6 place-items-center rounded-full bg-muted/30 text-white"
-                aria-label="Tozalash"
+                aria-label={t('catalog.clear')}
               >
                 <X size={14} strokeWidth={3} />
               </button>
@@ -102,7 +104,7 @@ export default function CatalogScreen() {
         <div className="mx-4 mt-6 rounded-2xl bg-rose-50 p-5 text-center">
           <p className="text-[14px] font-medium text-rose-600">{error}</p>
           <button onClick={reload} className="mt-3 rounded-full bg-ink px-5 py-2 text-[13px] font-semibold text-white">
-            Qayta urinish
+            {t('catalog.retry')}
           </button>
         </div>
       )}
@@ -124,8 +126,8 @@ export default function CatalogScreen() {
           <div className="grid h-16 w-16 place-items-center rounded-3xl bg-soft text-muted">
             <PackageSearch size={28} />
           </div>
-          <p className="mt-4 text-[16px] font-bold">Hech narsa topilmadi</p>
-          <p className="mt-1 text-[14px] text-muted">Boshqa kategoriya yoki so'z bilan qidirib ko'ring</p>
+          <p className="mt-4 text-[16px] font-bold">{t('catalog.empty.title')}</p>
+          <p className="mt-1 text-[14px] text-muted">{t('catalog.empty.text')}</p>
         </div>
       )}
     </div>

@@ -41,7 +41,6 @@ export async function getConfig(_req, res) {
     address: config.shop.address,
     mapUrl: config.shop.mapUrl,
     phones: config.shop.phones,
-    orderBump: config.shop.orderBump,
     paymentMethods: config.shop.paymentMethods,
     deliveryPrice: config.shop.deliveryPrice,
     categories,
@@ -67,7 +66,7 @@ export async function getMyOrders(req, res) {
 }
 
 export async function createOrder(req, res) {
-  const { items, bump, phone, location, latitude, longitude, paymentMethod } = req.body ?? {};
+  const { items, phone, location, latitude, longitude, paymentMethod } = req.body ?? {};
 
   if (!Array.isArray(items) || items.length === 0) throw new HttpError(400, "Savatcha bo'sh");
   if (items.length > 50) throw new HttpError(400, "Mahsulotlar soni juda ko'p");
@@ -103,11 +102,6 @@ export async function createOrder(req, res) {
     price: p.price,
     qty: qtyById.get(p.id),
   }));
-
-  if (bump) {
-    const b = config.shop.orderBump;
-    orderItems.push({ productId: null, bump: true, name: b.name, imageUrl: b.imageUrl, price: b.price, qty: 1 });
-  }
 
   const totalCents = orderItems.reduce((sum, it) => sum + cents(it.price) * it.qty, 0) + cents(config.shop.deliveryPrice);
   const total = totalCents / 100;

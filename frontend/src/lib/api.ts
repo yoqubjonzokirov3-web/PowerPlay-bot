@@ -1,5 +1,6 @@
 import type { AdminStats, Me, NewOrder, Order, OrderStatus, Product, ProductInput, ShopConfig } from './types';
 import { storage } from './utils';
+import { tr } from '@/store/langStore';
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 
@@ -30,11 +31,11 @@ async function request<T>(path: string, { method = 'GET', body, headers = {}, ne
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(networkError ?? 'Internet aloqasini tekshiring', 0);
+    throw new ApiError(networkError ?? tr('common.networkError'), 0);
   }
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(data?.error || 'Serverda xatolik', res.status);
+  if (!res.ok) throw new ApiError(data?.error || tr('common.serverError'), res.status);
   return data as T;
 }
 

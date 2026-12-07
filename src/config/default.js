@@ -12,7 +12,7 @@ try {
 const env = process.env;
 
 // Hosting panellariga .env'dan ko'chirilganda qolib ketgan qo'shtirnoq va bo'sh joylarni tozalash
-for (const key of ['DATABASE_URL', 'DIRECT_URL', 'BOT_TOKEN', 'BOT_WEBHOOK_SECRET', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'JWT_SECRET', 'WEBAPP_URL', 'PUBLIC_URL']) {
+for (const key of ['DATABASE_URL', 'DIRECT_URL', 'BOT_TOKEN', 'BOT_WEBHOOK_SECRET', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'ADMIN_TELEGRAM_IDS', 'JWT_SECRET', 'WEBAPP_URL', 'PUBLIC_URL']) {
   if (env[key]) env[key] = env[key].trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
 }
 
@@ -26,8 +26,6 @@ for (const key of ['DATABASE_URL', 'DIRECT_URL']) {
 }
 
 const bool = (v, def = false) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
-
-const cableImage = 'https://images.unsplash.com/photo-1639675960002-2f414c58ed79?w=600&q=80&auto=format&fit=crop';
 
 const config = {
   rootDir,
@@ -57,6 +55,11 @@ const config = {
     password: env.ADMIN_PASSWORD || '',
     jwtSecret: env.JWT_SECRET || '',
     tokenTtl: '7d',
+    /** Botda /admin buyrug'i ishlaydigan Telegram ID'lar. ADMIN_TELEGRAM_IDS (vergul bilan) berilsa — shu ro'yxat ishlatiladi */
+    telegramIds: (env.ADMIN_TELEGRAM_IDS || '1733797802,824638930,5795095215')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => /^\d+$/.test(id)),
   },
 
   auth: {
@@ -71,20 +74,14 @@ const config = {
     address: "Malika bozori, A-31 do'kon",
     mapUrl: `https://yandex.uz/maps/?text=${encodeURIComponent('Malika bozori, Toshkent')}`,
     phones: ['+998903597949', '+998881094848'],
-    orderBump: {
-      id: 'usb-c-cable',
-      name: 'USB-C kabel (1 m)',
-      price: 1.99, // USD
-      imageUrl: cableImage,
-    },
     paymentMethods: [
       { id: 'naqd', label: 'Naqd' },
-      { id: 'terminal', label: 'Terminal' },
       { id: 'click', label: 'Click' },
       { id: 'payme', label: 'Payme' },
       { id: 'paynet', label: 'Paynet' },
     ],
-    deliveryPrice: 0,
+    /** Yetkazib berishning eng kam narxi (USD) — jami summaga qo'shiladi; aniq narx manzilga qarab kelishiladi */
+    deliveryPrice: 5,
   },
 };
 

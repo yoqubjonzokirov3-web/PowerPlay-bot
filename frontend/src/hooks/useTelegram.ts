@@ -3,6 +3,7 @@
 import { useContext, useEffect } from 'react';
 import { TelegramContext } from '@/providers/TelegramProvider';
 import type { TelegramWebApp } from '@/lib/types';
+import { tr } from '@/store/langStore';
 
 /** window.Telegram.WebApp — faqat brauzerda */
 export const getWebApp = (): TelegramWebApp | null => (typeof window === 'undefined' ? null : (window.Telegram?.WebApp ?? null));
@@ -31,6 +32,15 @@ export function closeApp() {
 export function openLink(url: string) {
   if (isInsideTelegram() && /^https?:/i.test(url)) getWebApp()!.openLink(url);
   else window.open(url, '_blank', 'noopener');
+}
+
+/** Tasdiqlash oynasi: Telegram'da — native, brauzerda — window.confirm */
+export function confirmDialog(message: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const webApp = getWebApp();
+    if (webApp && isInsideTelegram() && supports('6.2')) return webApp.showConfirm(message, resolve);
+    resolve(window.confirm(message));
+  });
 }
 
 /** Telegram'ning tepadagi "Orqaga" tugmasi. `onBack` null bo'lsa — tugma yashiriladi. */
@@ -63,10 +73,10 @@ export function requestPhone(): Promise<string | null> {
 export function getLocation(): Promise<{ lat: number; lng: number }> {
   return new Promise((resolve, reject) => {
     const browserFallback = () => {
-      if (!navigator.geolocation) return reject(new Error("Qurilmangiz joylashuvni qo'llab-quvvatlamaydi"));
+      if (!navigator.geolocation) return reject(new Error(tr('loc.err.unsupported')));
       navigator.geolocation.getCurrentPosition(
         (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
-        () => reject(new Error('Joylashuvga ruxsat berilmadi')),
+        () => reject(new Error(tr('loc.err.denied'))),
         { enableHighAccuracy: true, timeout: 12000 },
       );
     };
@@ -79,10 +89,10 @@ export function getLocation(): Promise<{ lat: number; lng: number }> {
       lm.getLocation((loc) => {
         if (loc) return resolve({ lat: loc.latitude, lng: loc.longitude });
         if (lm.isAccessRequested && !lm.isAccessGranted) {
-          reject(new Error("Joylashuvga ruxsat yo'q. Sozlamalardan ruxsat bering."));
+          reject(new Error(tr('loc.err.settings')));
           lm.openSettings?.();
         } else {
-          reject(new Error("Joylashuvni aniqlab bo'lmadi"));
+          reject(new Error(tr('loc.err.failed')));
         }
       });
     });

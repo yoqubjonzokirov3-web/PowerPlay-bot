@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import type { CartItem } from '@/hooks/useCart';
 import { money } from '@/lib/utils';
+import { useT } from '@/store/langStore';
 
 interface CartListProps {
   items: CartItem[];
@@ -11,6 +12,7 @@ interface CartListProps {
 }
 
 export default function CartList({ items, onQty }: CartListProps) {
+  const t = useT();
   return (
     <section className="mt-4 space-y-2.5 px-4">
       <AnimatePresence initial={false}>
@@ -29,11 +31,11 @@ export default function CartList({ items, onQty }: CartListProps) {
               <p className="mt-0.5 text-[14px] font-bold text-ink/60">{money(product.price)}</p>
               <div className="mt-2 flex items-center justify-between">
                 <div className="flex h-9 items-center rounded-xl bg-white px-0.5 shadow-sm">
-                  <button onClick={() => onQty(productId, qty - 1)} className="grid h-8 w-8 place-items-center text-ink/70" aria-label="Kamaytirish">
+                  <button onClick={() => onQty(productId, qty - 1)} className="grid h-8 w-8 place-items-center text-ink/70" aria-label={t('common.decrease')}>
                     {qty === 1 ? <Trash2 size={15} className="text-danger" /> : <Minus size={15} strokeWidth={2.5} />}
                   </button>
                   <span className="w-6 text-center text-[14px] font-bold tabular-nums">{qty}</span>
-                  <button onClick={() => onQty(productId, qty + 1)} className="grid h-8 w-8 place-items-center text-ink/70" aria-label="Ko'paytirish">
+                  <button onClick={() => onQty(productId, qty + 1)} className="grid h-8 w-8 place-items-center text-ink/70" aria-label={t('common.increase')}>
                     <Plus size={15} strokeWidth={2.5} />
                   </button>
                 </div>

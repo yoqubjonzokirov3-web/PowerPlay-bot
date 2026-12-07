@@ -5,6 +5,7 @@ import { shopApi } from '@/lib/api';
 import type { NewOrder, Order, Product } from '@/lib/types';
 import { toCents } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
+import { tr } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 import { haptic } from './useTelegram';
@@ -15,13 +16,11 @@ export interface CartItem {
   product: Product;
 }
 
-type OrderDetails = Omit<NewOrder, 'items' | 'bump'>;
+type OrderDetails = Omit<NewOrder, 'items'>;
 
 /** Savatcha logikasi: mahsulotlar, summa (sentlarda hisoblanadi), qo'shish, buyurtma berish */
 export function useCart() {
   const lines = useCartStore((s) => s.lines);
-  const bump = useCartStore((s) => s.bump);
-  const setBump = useCartStore((s) => s.setBump);
   const products = useShopStore((s) => s.products);
   const config = useShopStore((s) => s.config);
 
@@ -36,13 +35,13 @@ export function useCart() {
 
   const count = items.reduce((s, i) => s + i.qty, 0);
   const subtotalCents = items.reduce((s, i) => s + i.qty * toCents(i.product.price), 0);
-  const bumpCents = bump && config?.orderBump ? toCents(config.orderBump.price) : 0;
+  // Yetkazib berishning eng kam narxi — jami summaga qo'shiladi, aniq narxni menejer aytadi
   const deliveryCents = toCents(config?.deliveryPrice ?? 0);
 
   const addToCart = useCallback((productId: number, qty = 1, { silent = false } = {}) => {
     useCartStore.getState().add(productId, qty);
     haptic.light();
-    if (!silent) useUiStore.getState().showToast("Savatchaga qo'shildi");
+    if (!silent) useUiStore.getState().showToast(tr('cart.added'));
   }, []);
 
   const setQty = useCallback((productId: number, qty: number) => {
@@ -50,11 +49,16 @@ export function useCart() {
     useCartStore.getState().setQty(productId, qty);
   }, []);
 
+  const clearCart = useCallback(() => {
+    useCartStore.getState().clear();
+    haptic.medium();
+    useUiStore.getState().showToast(tr('cart.cleared'));
+  }, []);
+
   const placeOrder = useCallback(async (details: OrderDetails) => {
-    const { lines: current, bump: withBump, clear } = useCartStore.getState();
+    const { lines: current, clear } = useCartStore.getState();
     const result = await shopApi.createOrder({
       items: current.map(({ productId, qty }) => ({ productId, qty })),
-      bump: withBump,
       ...details,
     });
     clear();
@@ -67,35 +71,30 @@ export function useCart() {
       const { showToast, setTab } = useUiStore.getState();
       let added = 0;
       for (const item of order.items) {
-        if (item.bump) {
-          setBump(true);
-          continue;
-        }
         if (item.productId !== null && products.some((p) => p.id === item.productId)) {
           addToCart(item.productId, item.qty, { silent: true });
           added++;
         }
       }
       if (added) {
-        showToast("Mahsulotlar savatchaga qo'shildi");
+        showToast(tr('cart.reordered'));
         setTab('cart');
       } else {
-        showToast("Bu mahsulotlar endi sotuvda yo'q");
+        showToast(tr('cart.unavailable'));
       }
     },
-    [products, addToCart, setBump],
+    [products, addToCart],
   );
 
   return {
     items,
     count,
     subtotal: subtotalCents / 100,
-    total: (subtotalCents + bumpCents + deliveryCents) / 100,
-    bump,
-    setBump,
-    orderBump: config?.orderBump ?? null,
+    delivery: deliveryCents / 100,
+    total: (subtotalCents + deliveryCents) / 100,
     addToCart,
     setQty,
+    clearCart,
     placeOrder,
     reorder,
   };
