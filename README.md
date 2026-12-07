@@ -83,7 +83,7 @@ Environment: `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `BOT_TOKEN`, `
 - Root directory: `frontend`
 - Environment: `NEXT_PUBLIC_API_URL=https://<render-servis>.onrender.com`
 
-Deploy'dan keyin Render'da `WEBAPP_URL` ni Vercel manziliga qo'ying — bot **"🛍 Do'kon"** menyu tugmasini o'zi o'rnatadi.
+Deploy'dan keyin Render'da `WEBAPP_URL` ni Vercel manziliga qo'ying — bot **"🛒 Do'kon"** menyu tugmasini o'zi o'rnatadi.
 
 ## Buyurtma oqimi
 

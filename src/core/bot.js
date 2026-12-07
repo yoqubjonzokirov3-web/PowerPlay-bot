@@ -40,7 +40,7 @@ async function configureMenu() {
 
   if (config.webAppUrl.startsWith('https://')) {
     await bot.api.setChatMenuButton({
-      menu_button: { type: 'web_app', text: "🛍 Do'kon", web_app: { url: config.webAppUrl } },
+      menu_button: { type: 'web_app', text: "🛒 Do'kon", web_app: { url: config.webAppUrl } },
     });
     console.log(`🔗 Mini App tugmasi ulandi: ${config.webAppUrl}`);
   } else {

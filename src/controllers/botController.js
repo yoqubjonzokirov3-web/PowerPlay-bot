@@ -5,7 +5,7 @@ import { User } from '../models/User.js';
 const hasWebApp = () => config.webAppUrl.startsWith('https://');
 
 const shopKeyboard = () =>
-  hasWebApp() ? new InlineKeyboard().webApp("🛍 Do'konni ochish", config.webAppUrl) : undefined;
+  hasWebApp() ? new InlineKeyboard().webApp("🛒 Do'konni ochish", config.webAppUrl) : undefined;
 
 const normalizePhone = (raw) => {
   const digits = String(raw || '').replace(/\D/g, '');
