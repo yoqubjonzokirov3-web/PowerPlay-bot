@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, LoaderCircle, Zap } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import Logo from '@/components/ui/Logo';
 import { adminApi, adminAuth } from '@/lib/api';
 
 export default function LoginForm({ onLogin }: { onLogin: () => void }) {
@@ -32,9 +33,7 @@ export default function LoginForm({ onLogin }: { onLogin: () => void }) {
         onSubmit={submit}
         className="w-full max-w-[380px] rounded-[28px] bg-white p-8 shadow-[0_20px_60px_-24px_rgba(12,14,31,0.25)] ring-1 ring-line"
       >
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-ink text-white">
-          <Zap size={24} fill="currentColor" strokeWidth={0} />
-        </div>
+        <Logo size={72} radius={18} className="bg-white ring-1 ring-line" />
         <h1 className="mt-5 text-[24px] font-extrabold tracking-[-0.03em]">Admin panelga kirish</h1>
         <p className="mt-1 text-[14px] text-muted">PowerPlay do'konini boshqarish</p>
 

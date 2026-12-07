@@ -1,12 +1,15 @@
 'use client';
 
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import ProductCard, { ProductCardSkeleton } from '@/components/features/product/ProductCard';
 import StoriesRow from '@/components/features/stories/StoriesRow';
 import Logo from '@/components/ui/Logo';
-import { useT } from '@/store/langStore';
+import { groupBy } from '@/lib/catalog';
+import { categoryLabel } from '@/lib/i18n';
+import { useLang, useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 
@@ -14,12 +17,14 @@ const HERO_IMG = 'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?w
 
 export default function HomeScreen() {
   const t = useT();
+  const lang = useLang();
   const products = useShopStore((s) => s.products);
   const loading = useShopStore((s) => s.loading);
   const shopName = useShopStore((s) => s.config?.shopName) ?? 'PowerPlay';
   const setTab = useUiStore((s) => s.setTab);
 
   const popular = [...products].sort((a, b) => Number(b.bestseller) - Number(a.bestseller)).slice(0, 8);
+  const categories = useMemo(() => groupBy(products, 'category'), [products]);
 
   return (
     <div className="pb-nav">
@@ -52,7 +57,7 @@ export default function HomeScreen() {
               <p className="mt-1.5 text-[13px] text-white/70">{t('home.hero.sub')}</p>
               <motion.button
                 whileTap={{ scale: 0.96 }}
-                onClick={() => setTab('catalog', 'all')}
+                onClick={() => setTab('catalog', null)}
                 className="mt-4 flex h-11 items-center gap-2 rounded-full bg-white pl-5 pr-2 text-[14px] font-semibold text-ink"
               >
                 {t('home.hero.cta')}
@@ -65,10 +70,41 @@ export default function HomeScreen() {
         </motion.div>
       </section>
 
+      {categories.length > 0 && (
+        <section className="mt-7">
+          <div className="flex items-center justify-between px-4">
+            <h2 className="text-[19px] font-extrabold tracking-[-0.02em]">{t('home.categories')}</h2>
+            <button onClick={() => setTab('catalog', null)} className="flex items-center text-[13px] font-semibold text-brand">
+              {t('common.all')} <ChevronRight size={16} />
+            </button>
+          </div>
+          <div className="no-scrollbar mt-3 flex gap-1 overflow-x-auto px-3 pb-1">
+            {categories.map((c) => (
+              <motion.button
+                key={c.name}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setTab('catalog', c.name)}
+                className="flex w-[96px] shrink-0 flex-col items-center gap-1.5"
+              >
+                <span className="grid h-[76px] w-[76px] place-items-center overflow-hidden rounded-[22px] bg-soft p-2">
+                  <img src={c.image} alt="" loading="lazy" className="h-full w-full rounded-[14px] bg-white object-contain p-1" />
+                </span>
+                <span
+                  lang={lang}
+                  className="line-clamp-2 w-full hyphens-auto text-center text-[11px] font-semibold leading-tight tracking-[-0.02em] text-ink/80 [overflow-wrap:anywhere]"
+                >
+                  {categoryLabel(c.name, lang)}
+                </span>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="mt-7">
         <div className="flex items-center justify-between px-4">
           <h2 className="text-[19px] font-extrabold tracking-[-0.02em]">{t('home.popular')}</h2>
-          <button onClick={() => setTab('catalog', 'all')} className="flex items-center text-[13px] font-semibold text-brand">
+          <button onClick={() => setTab('catalog', null)} className="flex items-center text-[13px] font-semibold text-brand">
             {t('common.all')} <ChevronRight size={16} />
           </button>
         </div>

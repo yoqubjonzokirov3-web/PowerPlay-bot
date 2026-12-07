@@ -9,9 +9,10 @@ PowerPlay/
 │   ├── core/bot.js               # bot: polling / webhook / off, Mini App menyu tugmasi
 │   ├── controllers/  models/  routes/  middlewares/
 │   └── index.js                  # CORS (WEBAPP_URL + CORS_ORIGINS), /api/*
-├── prisma/                       # schema.prisma, migrations/, seed.js
+├── prisma/                       # schema.prisma, migrations/, catalog.js (kanal katalogi), seed.js
 ├── frontend/                     # Next.js (App Router) → Vercel
-│   ├── public/images/
+│   ├── public/images/            # logo, to'lov logolari
+│   ├── public/products/          # mahsulot rasmlari: <slug>[-<rang>].webp
 │   ├── src/
 │   │   ├── app/
 │   │   │   ├── layout.tsx        # Inter shrift, Telegram SDK
@@ -22,7 +23,7 @@ PowerPlay/
 │   │   │   ├── features/         # onboarding, home, catalog, product, cart, profile, stories, shop, admin
 │   │   │   └── layout/           # Header, BottomNavigation, AppShell, Splash
 │   │   ├── hooks/                # useTelegram.ts, useCart.ts
-│   │   ├── lib/                  # api.ts, utils.ts, types.ts
+│   │   ├── lib/                  # api.ts, utils.ts, types.ts, catalog.ts, i18n.ts
 │   │   ├── providers/            # TelegramProvider.tsx
 │   │   ├── store/                # cartStore.ts (Zustand), shopStore.ts, uiStore.ts
 │   │   └── styles/globals.css    # Tailwind v4
@@ -98,15 +99,19 @@ Deploy'dan keyin Render'da `WEBAPP_URL` ni Vercel manziliga qo'ying — bot **"�
 | -------------------- | -------------------------------------------- |
 | `npm run db:studio`  | Prisma Studio — bazani brauzerda ko'rish     |
 | `npm run db:migrate` | sxema o'zgarsa — yangi migratsiya            |
-| `npm run db:reseed`  | katalogni `prisma/seed.js` dagi ro'yxat bilan to'liq almashtirish |
+| `npm run db:reseed`  | katalogni `prisma/catalog.js` dagi ro'yxat bilan to'liq almashtirish (eski mahsulotlar o'chadi!) |
+| `npm run db:sync-images` | `frontend/public/products/` dagi rasmlarni bazadagi mahsulotlarga yozish (faqat rasm yo'llari; `-- --dry` — sinov) |
 | `npm run build:web`  | Next.js frontend'ni build qilish             |
 
 ## Sozlash
 
-- **Narxlar** — faqat bitta narx, AQSh dollarida (`$`), chegirma yo'q. Bazada `Decimal(10,2)`.
+- **Katalog** — [t.me/PowerPlay121](https://t.me/PowerPlay121) kanalidagi aksessuarlar (2026-yil postlari), `prisma/catalog.js` da. Mini App'da: **kategoriya → brend → mahsulot**, rang mahsulot oynasida tanlanadi.
+- **Kategoriya va brend** — mahsulotning `category` va `brand` maydonlari (Admin → Mahsulotlar). Kategoriya nomlari o'zbekcha saqlanadi, ruscha tarjimasi — `frontend/src/lib/i18n.ts` (`CATEGORY_RU`).
+- **Ranglar** — `colors`: `[{ name, hex, imageUrl?, price? }]`. Rangning o'z rasmi va narxi bo'lishi mumkin; narx berilmasa — mahsulot narxi. Rang nomlari o'zbekcha, ruschasi — `COLOR_RU`.
+- **Narxlar** — AQSh dollarida (`$`), chegirma yo'q. Bazada `Decimal(10,2)`. Ranglar narxi turlicha bo'lsa, mahsulot narxi — eng arzoni ("…dan").
 - **Do'kon manzili, telefonlar, to'lov turlari, yetkazib berish narxi (kamida $5)**: `src/config/default.js`
 - **Logotiplar**: do'kon logosi — `frontend/public/images/logo.png`; to'lov logolari — `frontend/public/images/payments/click.png`, `payme.png`, `paynet.png`
 - **Kafolat** — har bir mahsulotga alohida (Admin → Mahsulotlar → "Kafolat", masalan `12 oy`). Bo'sh qolsa, Mini App'da ko'rsatilmaydi.
 - **Story'lar**: `frontend/src/components/features/stories/data.ts` (o'zbek va rus tilida).
 - **Tillar**: Mini App matnlari — `frontend/src/lib/i18n.ts` (uz / ru).
-- **Rasmlar**: Unsplash (bepul litsenziya). Admin Paneldan istalgan rasm URL'ini qo'yish mumkin.
+- **Rasmlar** — ishlab chiqaruvchi va do'konlar saytlaridagi original mahsulot rasmlari, oq fonda 900×900 `.webp` ga keltirilgan (`frontend/public/products/`). Admin Paneldan istalgan rasm URL'ini yoki `/products/...` yo'lini qo'yish mumkin.

@@ -92,7 +92,7 @@ function Viewer({ startIndex, onClose }: { startIndex: number; onClose: () => vo
     e.stopPropagation();
     if (!slide.cta) return;
     onClose();
-    setTab(slide.cta.tab, slide.cta.filter);
+    setTab(slide.cta.tab, slide.cta.filter ?? null);
   };
 
   return (

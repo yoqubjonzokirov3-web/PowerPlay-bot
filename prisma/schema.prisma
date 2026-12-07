@@ -33,10 +33,15 @@ model Product {
   price       Decimal  @db.Decimal(10, 2) // USD
   warranty    String? // masalan: "12 oy"; bo'sh — kafolat ko'rsatilmaydi
   category    String
+  brand       String   @default("")
+  /// Ranglar: [{ name, hex, imageUrl?, price? }]; price bo'lmasa — mahsulot narxi
+  colors      Json     @default("[]")
   bestseller  Boolean  @default(false)
   premium     Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([category, brand])
 }
 
 model Order {

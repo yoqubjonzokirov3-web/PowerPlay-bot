@@ -1,11 +1,18 @@
 'use client';
 
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, Plus, Trash2 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
 import { adminApi } from '@/lib/api';
 import type { Product, ProductInput } from '@/lib/types';
 import Thumb from './Thumb';
+
+export interface ColorRow {
+  name: string;
+  hex: string;
+  imageUrl: string;
+  price: string;
+}
 
 export interface ProductFormState {
   id?: number;
@@ -16,9 +23,13 @@ export interface ProductFormState {
   warranty: string;
   price: string;
   category: string;
+  brand: string;
+  colors: ColorRow[];
   bestseller: boolean;
   premium: boolean;
 }
+
+const NEW_COLOR: ColorRow = { name: '', hex: '#1d1d1f', imageUrl: '', price: '' };
 
 export const EMPTY_PRODUCT: ProductFormState = {
   name: '',
@@ -28,6 +39,8 @@ export const EMPTY_PRODUCT: ProductFormState = {
   warranty: '',
   price: '',
   category: '',
+  brand: '',
+  colors: [],
   bestseller: false,
   premium: false,
 };
@@ -41,6 +54,8 @@ export const toFormState = (p: Product): ProductFormState => ({
   warranty: p.warranty ?? '',
   price: String(p.price),
   category: p.category,
+  brand: p.brand ?? '',
+  colors: (p.colors ?? []).map((c) => ({ name: c.name, hex: c.hex, imageUrl: c.imageUrl ?? '', price: c.price === undefined ? '' : String(c.price) })),
   bestseller: p.bestseller,
   premium: p.premium,
 });
@@ -48,11 +63,12 @@ export const toFormState = (p: Product): ProductFormState => ({
 interface ProductFormProps {
   product: ProductFormState | null;
   categories: string[];
+  brands: string[];
   onClose: () => void;
   onSaved: () => void;
 }
 
-export default function ProductForm({ product, categories, onClose, onSaved }: ProductFormProps) {
+export default function ProductForm({ product, categories, brands, onClose, onSaved }: ProductFormProps) {
   const [form, setForm] = useState<ProductFormState>(product ?? EMPTY_PRODUCT);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -71,6 +87,11 @@ export default function ProductForm({ product, categories, onClose, onSaved }: P
       setForm((f) => ({ ...f, [key]: value }));
     };
 
+  const setColor = (i: number, key: keyof ColorRow, value: string) =>
+    setForm((f) => ({ ...f, colors: f.colors.map((c, idx) => (idx === i ? { ...c, [key]: value } : c)) }));
+  const addColor = () => setForm((f) => ({ ...f, colors: [...f.colors, { ...NEW_COLOR }] }));
+  const removeColor = (i: number) => setForm((f) => ({ ...f, colors: f.colors.filter((_, idx) => idx !== i) }));
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -82,6 +103,15 @@ export default function ProductForm({ product, categories, onClose, onSaved }: P
       warranty: form.warranty,
       price: Number(form.price.replace(',', '.')),
       category: form.category,
+      brand: form.brand,
+      colors: form.colors
+        .filter((c) => c.name.trim())
+        .map((c) => ({
+          name: c.name.trim(),
+          hex: c.hex,
+          ...(c.imageUrl.trim() ? { imageUrl: c.imageUrl.trim() } : {}),
+          ...(c.price.trim() ? { price: Number(c.price.replace(',', '.')) } : {}),
+        })),
       bestseller: form.bestseller,
       premium: form.premium,
     };
@@ -109,7 +139,7 @@ export default function ProductForm({ product, categories, onClose, onSaved }: P
               <input className="input" value={form.name} onChange={set('name')} required placeholder="Masalan: Simsiz quloqchin" />
             </Field>
             <Field label="Rasm URL">
-              <input className="input" value={form.imageUrl} onChange={set('imageUrl')} required type="url" placeholder="https://..." />
+              <input className="input" value={form.imageUrl} onChange={set('imageUrl')} required placeholder="https://... yoki /products/rasm.webp" />
             </Field>
           </div>
 
@@ -125,7 +155,7 @@ export default function ProductForm({ product, categories, onClose, onSaved }: P
             </Field>
           </div>
 
-          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-3">
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <Field label="Narxi ($)">
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-muted">$</span>
@@ -145,14 +175,80 @@ export default function ProductForm({ product, categories, onClose, onSaved }: P
             <Field label="Kafolat">
               <input className="input" value={form.warranty} onChange={set('warranty')} maxLength={60} placeholder="Masalan: 12 oy" />
             </Field>
-            <Field label="Kategoriya">
-              <input className="input" list="pp-categories" value={form.category} onChange={set('category')} required placeholder="Audio" />
+          </div>
+
+          <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+            <Field label="Kategoriya" hint="Mini App'da avval kategoriya, keyin brend tanlanadi">
+              <input className="input" list="pp-categories" value={form.category} onChange={set('category')} required placeholder="Quloqchinlar" />
               <datalist id="pp-categories">
                 {categories.map((c) => (
                   <option key={c} value={c} />
                 ))}
               </datalist>
             </Field>
+            <Field label="Brend">
+              <input className="input" list="pp-brands" value={form.brand} onChange={set('brand')} required placeholder="JBL" />
+              <datalist id="pp-brands">
+                {brands.map((b) => (
+                  <option key={b} value={b} />
+                ))}
+              </datalist>
+            </Field>
+          </div>
+
+          <div className="sm:col-span-2">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[13px] font-medium text-ink/70">Ranglar</span>
+              <button type="button" onClick={addColor} className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-brand hover:bg-brand-50">
+                <Plus size={15} /> Rang qo'shish
+              </button>
+            </div>
+            {form.colors.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line px-3.5 py-3 text-[12.5px] text-muted">
+                Rang qo'shilmagan — mahsulot rang tanlovisiz sotiladi
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {form.colors.map((c, i) => (
+                  <div key={i} className="grid grid-cols-[44px_1fr_32px] items-center gap-2 rounded-xl bg-soft p-2 sm:grid-cols-[44px_140px_1fr_96px_32px]">
+                    <input
+                      type="color"
+                      value={c.hex}
+                      onChange={(e) => setColor(i, 'hex', e.target.value)}
+                      className="h-10 w-11 cursor-pointer rounded-lg border border-line bg-white p-1"
+                      aria-label="Rang"
+                    />
+                    <input className="input" value={c.name} onChange={(e) => setColor(i, 'name', e.target.value)} placeholder="Qora" required />
+                    <input
+                      className="input col-span-3 sm:col-span-1"
+                      value={c.imageUrl}
+                      onChange={(e) => setColor(i, 'imageUrl', e.target.value)}
+                      placeholder="Rasm URL (ixtiyoriy)"
+                    />
+                    <input
+                      className="input col-span-2 sm:col-span-1"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      inputMode="decimal"
+                      value={c.price}
+                      onChange={(e) => setColor(i, 'price', e.target.value)}
+                      placeholder="Narx $"
+                      title="Bo'sh qolsa — mahsulot narxi"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeColor(i)}
+                      className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-rose-50 hover:text-danger"
+                      aria-label="Rangni o'chirish"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
+                <p className="text-[12px] text-muted">Narx bo'sh qolsa — mahsulot narxi ishlatiladi. Rasm bo'sh qolsa — asosiy rasm.</p>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-3 sm:col-span-2">

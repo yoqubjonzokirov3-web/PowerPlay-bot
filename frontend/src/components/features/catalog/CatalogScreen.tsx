@@ -2,53 +2,76 @@
 
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { PackageSearch, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PackageSearch, Search, X } from 'lucide-react';
 import ProductCard, { ProductCardSkeleton } from '@/components/features/product/ProductCard';
-import { haptic } from '@/hooks/useTelegram';
-import { useT } from '@/store/langStore';
+import { groupBy, matchesQuery, sortForShelf, type Group } from '@/lib/catalog';
+import { categoryLabel } from '@/lib/i18n';
+import { useLang, useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 
-const BUILT_IN = ['all', 'bestseller', 'premium'];
-
+/** Katalog: kategoriyalar → brendlar → mahsulotlar (ranglar mahsulot oynasida tanlanadi) */
 export default function CatalogScreen() {
   const t = useT();
+  const lang = useLang();
   const products = useShopStore((s) => s.products);
-  const config = useShopStore((s) => s.config);
   const loading = useShopStore((s) => s.loading);
   const error = useShopStore((s) => s.error);
   const reload = useShopStore((s) => s.load);
-  const catalogFilter = useUiStore((s) => s.catalogFilter);
-  const setCatalogFilter = useUiStore((s) => s.setCatalogFilter);
+  const category = useUiStore((s) => s.catalogCategory);
+  const brand = useUiStore((s) => s.catalogBrand);
+  const openCategory = useUiStore((s) => s.openCategory);
+  const openBrand = useUiStore((s) => s.openBrand);
+  const catalogBack = useUiStore((s) => s.catalogBack);
   const [query, setQuery] = useState('');
 
-  const filters = useMemo(
-    () => [
-      { id: 'all', label: t('common.all') },
-      { id: 'bestseller', label: t('catalog.bestseller') },
-      { id: 'premium', label: '💎 Premium' },
-      ...(config?.categories ?? []).map((c) => ({ id: c, label: c })),
-    ],
-    [config, t],
-  );
+  const inCategory = useMemo(() => (category ? products.filter((p) => p.category === category) : products), [products, category]);
+  const shelf = useMemo(() => (brand ? inCategory.filter((p) => p.brand === brand) : inCategory), [inCategory, brand]);
+  const categories = useMemo(() => groupBy(products, 'category'), [products]);
+  const brands = useMemo(() => groupBy(inCategory, 'brand'), [inCategory]);
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return products.filter((p) => {
-      if (catalogFilter === 'bestseller' && !p.bestseller) return false;
-      if (catalogFilter === 'premium' && !p.premium) return false;
-      if (!BUILT_IN.includes(catalogFilter) && p.category !== catalogFilter) return false;
-      if (q && !`${p.name} ${p.category} ${p.description}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [products, catalogFilter, query]);
+  const q = query.trim().toLowerCase();
+  // Qidiruv butun katalog bo'yicha: Philips ichida turib ham Sony'ni topish mumkin
+  const results = useMemo(() => (q ? sortForShelf(products.filter((p) => matchesQuery(p, q))) : null), [products, q]);
+
+  const level = results ? 'search' : brand ? 'products' : category ? 'brands' : 'categories';
+  const title = brand ?? (category ? categoryLabel(category, lang) : t('catalog.title'));
+  const subtitle =
+    level === 'products'
+      ? categoryLabel(category ?? '', lang)
+      : level === 'brands'
+        ? t('catalog.chooseBrand')
+        : null;
+  const count = level === 'categories' ? products.length : (results ?? shelf).length;
+
+  const goBack = () => {
+    setQuery('');
+    catalogBack();
+  };
 
   return (
     <div className="pb-nav">
       <div className="sticky top-0 z-30 bg-white/90 pb-3 backdrop-blur-xl" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
-        <div className="flex items-baseline justify-between px-4">
-          <h1 className="text-[26px] font-extrabold tracking-[-0.03em]">{t('catalog.title')}</h1>
-          {!loading && <span className="text-[13px] font-medium text-muted">{t('common.items', { n: list.length })}</span>}
+        <div className="flex items-center gap-2 px-4">
+          {category && (
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              onClick={goBack}
+              className="-ml-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft text-ink"
+              aria-label={t('catalog.back')}
+            >
+              <ChevronLeft size={22} strokeWidth={2.4} />
+            </motion.button>
+          )}
+          <div className="min-w-0 flex-1">
+            <h1
+              className={`line-clamp-2 font-extrabold leading-tight tracking-[-0.03em] ${title.length > 16 ? 'text-[21px]' : 'text-[26px]'}`}
+            >
+              {title}
+            </h1>
+            {subtitle && <p className="truncate text-[13px] font-medium text-muted">{subtitle}</p>}
+          </div>
+          {!loading && <span className="shrink-0 self-end pb-1 text-[13px] font-medium text-muted">{t('common.items', { n: count })}</span>}
         </div>
 
         <div className="mt-3 px-4">
@@ -71,33 +94,6 @@ export default function CatalogScreen() {
             )}
           </label>
         </div>
-
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto px-4">
-          {filters.map((f) => {
-            const active = catalogFilter === f.id;
-            return (
-              <button
-                key={f.id}
-                onClick={() => {
-                  haptic.select();
-                  setCatalogFilter(f.id);
-                }}
-                className={`relative h-9 shrink-0 rounded-full px-4 text-[13.5px] font-semibold transition-colors ${
-                  active ? 'text-white' : 'bg-soft text-ink/75'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="chip"
-                    className="absolute inset-0 rounded-full bg-ink"
-                    transition={{ type: 'spring', stiffness: 500, damping: 36 }}
-                  />
-                )}
-                <span className="relative">{f.label}</span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {error && (
@@ -109,19 +105,58 @@ export default function CatalogScreen() {
         </div>
       )}
 
-      <div className="mt-1 grid grid-cols-2 gap-3 px-4">
-        {loading ? (
-          [0, 1, 2, 3].map((i) => <ProductCardSkeleton key={i} />)
-        ) : (
-          <AnimatePresence mode="popLayout">
-            {list.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </AnimatePresence>
-        )}
-      </div>
+      {loading ? (
+        <div className="mt-1 grid grid-cols-2 gap-3 px-4">
+          {[0, 1, 2, 3].map((i) => (
+            <ProductCardSkeleton key={i} />
+          ))}
+        </div>
+      ) : (
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={`${level}|${category}|${brand}`}
+            initial={{ opacity: 0, x: 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            transition={{ duration: 0.18 }}
+          >
+            {level === 'categories' && (
+              <div className="mt-1 grid grid-cols-2 gap-3 px-4">
+                {categories.map((g) => (
+                  <GroupTile
+                    key={g.name}
+                    group={g}
+                    title={categoryLabel(g.name, lang)}
+                    meta={[t('common.items', { n: g.count }), t('catalog.brands', { n: g.brands })]}
+                    onClick={() => openCategory(g.name)}
+                  />
+                ))}
+              </div>
+            )}
 
-      {!loading && !error && list.length === 0 && (
+            {level === 'brands' && (
+              <div className="mt-1 grid grid-cols-2 gap-3 px-4">
+                {brands.map((g) => (
+                  <GroupTile key={g.name} group={g} title={g.name} meta={[t('common.items', { n: g.count })]} onClick={() => openBrand(g.name)} />
+                ))}
+              </div>
+            )}
+
+            {(level === 'products' || level === 'search') && (
+              <>
+                {level === 'search' && <p className="px-4 pb-2 text-[13px] font-semibold text-muted">{t('catalog.results')}</p>}
+                <div className="mt-1 grid grid-cols-2 gap-3 px-4">
+                  {(results ?? sortForShelf(shelf)).map((p) => (
+                    <ProductCard key={p.id} product={p} label={brand && !results ? 'category' : 'brand'} />
+                  ))}
+                </div>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {!loading && !error && (results ?? shelf).length === 0 && (
         <div className="mt-14 flex flex-col items-center px-8 text-center">
           <div className="grid h-16 w-16 place-items-center rounded-3xl bg-soft text-muted">
             <PackageSearch size={28} />
@@ -131,5 +166,40 @@ export default function CatalogScreen() {
         </div>
       )}
     </div>
+  );
+}
+
+interface GroupTileProps {
+  group: Group;
+  title: string;
+  meta: string[];
+  onClick: () => void;
+}
+
+function GroupTile({ group, title, meta, onClick }: GroupTileProps) {
+  const lang = useLang();
+  return (
+    <motion.button
+      whileTap={{ scale: 0.97 }}
+      onClick={onClick}
+      className="flex flex-col rounded-[22px] bg-soft p-2 text-left"
+    >
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[16px] bg-white">
+        <img src={group.image} alt="" loading="lazy" className="h-full w-full object-contain p-2" />
+      </div>
+      <div className="flex w-full items-center gap-1 px-1 pb-1 pt-2.5">
+        <div className="min-w-0 flex-1">
+          <p lang={lang} className="line-clamp-2 hyphens-auto text-[14px] font-bold leading-tight tracking-[-0.02em]">
+            {title}
+          </p>
+          {meta.map((m) => (
+            <p key={m} className="mt-0.5 truncate text-[12px] font-medium text-muted">
+              {m}
+            </p>
+          ))}
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-muted" />
+      </div>
+    </motion.button>
   );
 }

@@ -34,7 +34,7 @@ export const useShopStore = create<ShopState>()((set) => ({
     try {
       const [products, config] = await Promise.all([shopApi.products(), shopApi.config()]);
       set({ products, config });
-      useCartStore.getState().prune(products.map((p) => p.id));
+      useCartStore.getState().prune(products);
     } catch (e) {
       set({ error: (e as Error).message });
     } finally {

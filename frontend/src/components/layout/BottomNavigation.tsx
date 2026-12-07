@@ -20,7 +20,14 @@ export default function BottomNavigation() {
   const t = useT();
   const tab = useUiStore((s) => s.tab);
   const setTab = useUiStore((s) => s.setTab);
+  const openCategory = useUiStore((s) => s.openCategory);
   const { count } = useCart();
+
+  const onTap = (id: Tab) => {
+    if (id !== tab) return setTab(id);
+    // Katalogda turib "Katalog" bosilsa — kategoriyalarga qaytish
+    if (id === 'catalog') openCategory(null);
+  };
 
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>
@@ -31,7 +38,7 @@ export default function BottomNavigation() {
             return (
               <button
                 key={id}
-                onClick={() => !active && setTab(id)}
+                onClick={() => onTap(id)}
                 className="relative flex min-w-0 flex-1 flex-col items-center justify-end pb-2.5"
                 aria-label={t(label)}
               >

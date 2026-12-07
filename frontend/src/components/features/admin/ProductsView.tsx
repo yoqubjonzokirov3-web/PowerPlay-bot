@@ -37,10 +37,11 @@ export default function ProductsView() {
   }, [load]);
 
   const categories = useMemo(() => [...new Set(products.map((p) => p.category))].sort(), [products]);
+  const brands = useMemo(() => [...new Set(products.map((p) => p.brand).filter(Boolean))].sort(), [products]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? products.filter((p) => `${p.name} ${p.category}`.toLowerCase().includes(q)) : products;
+    return q ? products.filter((p) => `${p.name} ${p.brand} ${p.category}`.toLowerCase().includes(q)) : products;
   }, [products, query]);
 
   const confirmDelete = async () => {
@@ -70,18 +71,19 @@ export default function ProductsView() {
 
       <label className="relative mt-6 block w-full sm:w-72">
         <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
-        <input className="input pl-10" placeholder="Nomi yoki kategoriya..." value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="input pl-10" placeholder="Nomi, brend yoki kategoriya..." value={query} onChange={(e) => setQuery(e.target.value)} />
       </label>
 
       <ErrorBar message={error} onRetry={load} />
 
       <div className="mt-4 overflow-x-auto rounded-2xl border border-line">
-        <table className="w-full min-w-[940px] text-left text-[13.5px]">
+        <table className="w-full min-w-[1040px] text-left text-[13.5px]">
           <thead className="bg-soft text-[12px] font-semibold uppercase tracking-wide text-muted">
             <tr>
               <th className="px-4 py-3">Rasm</th>
               <th className="px-4 py-3">Nomi</th>
-              <th className="px-4 py-3">Kategoriya</th>
+              <th className="px-4 py-3">Kategoriya / brend</th>
+              <th className="px-4 py-3">Ranglar</th>
               <th className="px-4 py-3 text-right">Narxi</th>
               <th className="px-4 py-3">Kafolat</th>
               <th className="px-4 py-3">Belgilar</th>
@@ -92,7 +94,7 @@ export default function ProductsView() {
             {loading &&
               [0, 1, 2].map((i) => (
                 <tr key={i}>
-                  <td colSpan={7} className="px-4 py-4">
+                  <td colSpan={8} className="px-4 py-4">
                     <div className="h-10 animate-pulse rounded-lg bg-soft" />
                   </td>
                 </tr>
@@ -108,7 +110,19 @@ export default function ProductsView() {
                     <p className="line-clamp-1 text-[12.5px] text-muted">{p.description}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded-full bg-soft px-2.5 py-1 text-[12.5px] font-medium">{p.category}</span>
+                    <span className="whitespace-nowrap rounded-full bg-soft px-2.5 py-1 text-[12.5px] font-medium">{p.category}</span>
+                    {p.brand && <p className="mt-1 pl-1 text-[12.5px] font-semibold text-ink/70">{p.brand}</p>}
+                  </td>
+                  <td className="px-4 py-3">
+                    {p.colors.length ? (
+                      <div className="flex max-w-[120px] flex-wrap gap-1" title={p.colors.map((c) => c.name).join(', ')}>
+                        {p.colors.map((c) => (
+                          <span key={c.name} className="h-4 w-4 rounded-full ring-1 ring-black/10" style={{ background: c.hex }} />
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right font-bold">{money(p.price)}</td>
                   <td className="whitespace-nowrap px-4 py-3">{p.warranty || <span className="text-muted">—</span>}</td>
@@ -150,6 +164,7 @@ export default function ProductsView() {
       <ProductForm
         product={editing}
         categories={categories}
+        brands={brands}
         onClose={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);

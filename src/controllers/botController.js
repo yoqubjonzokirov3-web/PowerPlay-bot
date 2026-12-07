@@ -29,7 +29,7 @@ export function registerBotHandlers(bot) {
         `Assalomu alaykum, <b>${escapeHtml(ctx.from.first_name || 'mehmon')}</b>! 👋`,
         '',
         `<b>${config.shop.name}</b> — telefon va gadjetlar uchun sifatli aksessuarlar do'koni.`,
-        "🎧 Quloqchinlar · ⚡️ Zaryadlagichlar · 🔋 Powerbank · 📱 G'iloflar",
+        '🎧 Quloqchinlar · ⌚️ Smart soatlar · 🔊 Kolonkalar · ⚡️ Zaryadlovchilar · 🔋 Powerbanklar',
         '',
         ...contactLines(),
         '',

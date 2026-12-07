@@ -1,5 +1,5 @@
 // ── Mini App matnlari: o'zbek va rus tillari ─────────
-// Mahsulot nomlari, tavsiflari va kategoriyalar backend'dan keladi va tarjima qilinmaydi.
+// Mahsulot nomlari va tavsiflari backend'dan keladi va tarjima qilinmaydi; kategoriya va ranglar — pastdagi lug'at bilan.
 
 export type Lang = 'uz' | 'ru';
 export const LANGS: Lang[] = ['uz', 'ru'];
@@ -67,6 +67,7 @@ const uz = {
   'home.hero.sub': 'Original aksessuarlar · Tez yetkazish',
   'home.hero.cta': 'Tanlash',
   'home.popular': 'Ommabop aksessuarlar',
+  'home.categories': 'Kategoriyalar',
 
   // Katalog
   'catalog.title': 'Katalog',
@@ -74,6 +75,10 @@ const uz = {
   'catalog.clear': 'Tozalash',
   'catalog.bestseller': "🔥 Eng ko'p sotilganlar",
   'catalog.retry': 'Qayta urinish',
+  'catalog.back': 'Orqaga',
+  'catalog.brands': ({ n }) => `${n} ta brend`,
+  'catalog.chooseBrand': 'Brendni tanlang',
+  'catalog.results': 'Qidiruv natijalari',
   'catalog.empty.title': 'Hech narsa topilmadi',
   'catalog.empty.text': "Boshqa kategoriya yoki so'z bilan qidirib ko'ring",
 
@@ -83,6 +88,8 @@ const uz = {
   'product.addFor': ({ price }) => `Savatchaga qo'shish — ${price}`,
   'product.warranty': ({ w }) => `Kafolat: ${w}`,
   'product.qty': 'Miqdor',
+  'product.color': 'Rang',
+  'product.colors': ({ n }) => `${n} ta rang`,
   'product.features': 'Afzalliklari',
 
   // Savatcha
@@ -164,7 +171,7 @@ const uz = {
   'info.tagline': 'Telefon va gadjetlar uchun original aksessuarlar',
   'info.about': "Do'kon haqida",
   'info.aboutText':
-    "PowerPlay — quloqchin, zaryadlagich, powerbank, kabel va g'iloflar kabi original aksessuarlar do'koni. Buyurtmani shu yerning o'zida bering — menejerimiz siz bilan bog'lanadi.",
+    "PowerPlay — quloqchin, naushnik, smart soat, kolonka, zaryadlovchi va powerbank kabi aksessuarlar do'koni. Buyurtmani shu yerning o'zida bering — menejerimiz siz bilan bog'lanadi.",
   'info.address': "Do'kon manzili",
   'info.phone': 'Aloqa uchun',
   'info.delivery': 'Yetkazib berish',
@@ -221,12 +228,17 @@ const ru: Record<TKey, Entry> = {
   'home.hero.sub': 'Оригинальные аксессуары · Быстрая доставка',
   'home.hero.cta': 'Выбрать',
   'home.popular': 'Популярные аксессуары',
+  'home.categories': 'Категории',
 
   'catalog.title': 'Каталог',
   'catalog.search': 'Поиск аксессуаров...',
   'catalog.clear': 'Очистить',
   'catalog.bestseller': '🔥 Хиты продаж',
   'catalog.retry': 'Повторить',
+  'catalog.back': 'Назад',
+  'catalog.brands': ({ n }) => `${n} ${ruPlural(Number(n), ['бренд', 'бренда', 'брендов'])}`,
+  'catalog.chooseBrand': 'Выберите бренд',
+  'catalog.results': 'Результаты поиска',
   'catalog.empty.title': 'Ничего не найдено',
   'catalog.empty.text': 'Попробуйте другую категорию или запрос',
 
@@ -235,6 +247,8 @@ const ru: Record<TKey, Entry> = {
   'product.addFor': ({ price }) => `В корзину — ${price}`,
   'product.warranty': ({ w }) => `Гарантия: ${w}`,
   'product.qty': 'Количество',
+  'product.color': 'Цвет',
+  'product.colors': ({ n }) => `${n} ${ruPlural(Number(n), ['цвет', 'цвета', 'цветов'])}`,
   'product.features': 'Преимущества',
 
   'cart.title': 'Корзина',
@@ -309,7 +323,7 @@ const ru: Record<TKey, Entry> = {
   'info.tagline': 'Оригинальные аксессуары для телефонов и гаджетов',
   'info.about': 'О магазине',
   'info.aboutText':
-    'PowerPlay — магазин оригинальных аксессуаров: наушники, зарядки, пауэрбанки, кабели и чехлы. Оформите заказ прямо здесь — наш менеджер свяжется с вами.',
+    'PowerPlay — магазин аксессуаров: наушники, смарт-часы, колонки, зарядки и пауэрбанки. Оформите заказ прямо здесь — наш менеджер свяжется с вами.',
   'info.address': 'Адрес магазина',
   'info.phone': 'Телефон',
   'info.delivery': 'Доставка',
@@ -323,6 +337,89 @@ export function translate(lang: Lang, key: TKey, vars: Vars = {}): string {
   const entry = DICT[lang][key] ?? DICT.uz[key];
   return typeof entry === 'function' ? entry(vars) : entry;
 }
+
+// ── Kategoriya va rang nomlari (bazada o'zbekcha saqlanadi) ──
+
+const CATEGORY_RU: Record<string, string> = {
+  Quloqchinlar: 'Беспроводные наушники',
+  Naushniklar: 'Полноразмерные наушники',
+  Kolonkalar: 'Колонки',
+  'Smart soatlar': 'Смарт-часы',
+  'Fitnes bilaguzuklar': 'Фитнес-браслеты',
+  'Smart uzuklar': 'Смарт-кольца',
+  Zaryadlovchilar: 'Зарядные устройства',
+  Powerbanklar: 'Пауэрбанки',
+  Kabellar: 'Кабели',
+  Mikrofonlar: 'Микрофоны',
+  Gadjetlar: 'Гаджеты',
+  "G'iloflar": 'Чехлы',
+};
+
+const COLOR_RU: Record<string, string> = {
+  Qora: 'Чёрный',
+  Oq: 'Белый',
+  Kumush: 'Серебристый',
+  Kulrang: 'Серый',
+  "Ko'k": 'Синий',
+  Qizil: 'Красный',
+  Pushti: 'Розовый',
+  Binafsha: 'Фиолетовый',
+  Yashil: 'Зелёный',
+  Oltin: 'Золотой',
+  Jigarrang: 'Коричневый',
+  Sariq: 'Жёлтый',
+  "To'q sariq": 'Оранжевый',
+  Bej: 'Бежевый',
+  Xaki: 'Хаки',
+  Yalpiz: 'Мятный',
+  Titan: 'Титановый',
+};
+
+export const categoryLabel = (name: string, lang: Lang) => (lang === 'ru' ? CATEGORY_RU[name] ?? name : name);
+export const colorLabel = (name: string, lang: Lang) => (lang === 'ru' ? COLOR_RU[name] ?? name : name);
+
+/** Katalogdagi tavsif va xususiyatlarning ruschasi (o'zbekcha matn bo'yicha). Admin yozgan boshqa matn o'zgarishsiz ko'rsatiladi */
+const TEXT_RU: Record<string, string> = {
+  'Simsiz (TWS) quloqchin: zaryadlash qutisi bilan, Bluetooth orqali telefonga ulanadi.': 'Беспроводные (TWS) наушники с зарядным кейсом, подключаются к телефону по Bluetooth.',
+  "Ochiq turdagi simsiz quloqchin: quloq yo'lini yopmaydi, sport va yurish uchun qulay.": 'Беспроводные наушники открытого типа: не закрывают слуховой канал, удобны для спорта и прогулок.',
+  "Suyak o'tkazuvchanlik texnologiyasidagi sport quloqchini: quloqni yopmaydi, atrofdagi tovushlar eshitilib turadi.": 'Спортивные наушники с костной проводимостью: не закрывают уши, окружающие звуки остаются слышны.',
+  'Simsiz (Bluetooth) naushnik: yumshoq quloq yostiqchalari, uzoq ishlaydigan batareya.': 'Беспроводные (Bluetooth) наушники: мягкие амбушюры, долгая работа от батареи.',
+  'Portativ Bluetooth kolonka.': 'Портативная Bluetooth-колонка.',
+  'Uy uchun kuchli Bluetooth kolonka.': 'Мощная Bluetooth-колонка для дома.',
+  'Smart soat: bildirishnomalar, sport rejimlari, yurak urishi va uyquni kuzatish.': 'Смарт-часы: уведомления, спортивные режимы, контроль пульса и сна.',
+  "Fitnes bilaguzuk: qadamlar, yurak urishi, uyqu va mashg'ulotlarni kuzatadi.": 'Фитнес-браслет: отслеживает шаги, пульс, сон и тренировки.',
+  'Smart uzuk: uyqu, yurak urishi va faollikni kuzatadi, ekransiz va yengil.': 'Смарт-кольцо: отслеживает сон, пульс и активность — лёгкое и без экрана.',
+  'Tarmoq zaryadlovchisi (adapter).': 'Сетевое зарядное устройство (адаптер).',
+  'Simsiz (magnitli) zaryadlovchi. Telefon va quloqchin uchun.': 'Беспроводное (магнитное) зарядное устройство для телефона и наушников.',
+  'Simsiz (magnitli) zaryadlovchi. Telefon, soat va quloqchin uchun.': 'Беспроводное (магнитное) зарядное устройство для телефона, часов и наушников.',
+  'Tashqi akkumulyator (powerbank).': 'Внешний аккумулятор (powerbank).',
+  "Zaryadlash va ma'lumot uzatish kabeli.": 'Кабель для зарядки и передачи данных.',
+  'Simsiz mikrofon: video, bloq va intervyu uchun.': 'Беспроводной микрофон для видео, блогов и интервью.',
+  'Smartfon uchun stabilizator (gimbal): silliq video va avtomatik kuzatish.': 'Стабилизатор (гимбал) для смартфона: плавное видео и автоматическое слежение.',
+  'Bluetooth treker: kalit, sumka va buyumlaringizni telefon orqali topishga yordam beradi.': 'Bluetooth-трекер: помогает найти ключи, сумку и другие вещи с помощью телефона.',
+  'Simsiz sichqoncha (Mac uchun).': 'Беспроводная мышь (для Mac).',
+  'AI diktofon: suhbat va uchrashuvlarni yozib, matnga aylantiradi.': 'AI-диктофон: записывает разговоры и встречи и превращает их в текст.',
+  'JBL bilan birga ishlab chiqilgan sport naushnigi (Under Armour Project Rock).': 'Спортивные наушники, созданные совместно с JBL (Under Armour Project Rock).',
+  'Ichida simsiz quloqchinlari bor smart soat.': 'Смарт-часы со встроенными беспроводными наушниками.',
+  'Ekransiz fitnes treker: tiklanish, uyqu va yuklamani kuzatadi.': 'Фитнес-трекер без экрана: отслеживает восстановление, сон и нагрузку.',
+  'Ekransiz fitnes treker: tiklanish, uyqu, yuklama va yurak salomatligini kuzatadi.': 'Фитнес-трекер без экрана: отслеживает восстановление, сон, нагрузку и здоровье сердца.',
+  'Ekransiz fitnes bilaguzuk: uyqu, yurak urishi va faollikni kuzatadi.': 'Фитнес-браслет без экрана: отслеживает сон, пульс и активность.',
+  "Ekransiz fitnes bilaguzuk: tiklanish, uyqu va mashg'ulotlarni kuzatadi.": 'Фитнес-браслет без экрана: отслеживает восстановление, сон и тренировки.',
+  "To'plam: powerbank, 25W adapter va kabel.": 'Комплект: powerbank, адаптер 25 Вт и кабель.',
+  "Qon bosimini o'lchash": 'Измерение давления',
+  "O'rnatilgan USB-C kabel": 'Встроенный кабель USB-C',
+  'Qi2 magnitli simsiz zaryad': 'Магнитная беспроводная зарядка Qi2',
+  '2 ta USB-C port': '2 порта USB-C',
+  '2 ta port': '2 порта',
+  '3 ta USB-C port': '3 порта USB-C',
+  'Magnitli (MagSafe)': 'Магнитный (MagSafe)',
+  'Magnitli, ingichka korpus': 'Магнитный, тонкий корпус',
+  'Adaptiv shovqinni bostirish (ANC)': 'Адаптивное шумоподавление (ANC)',
+  'Faol shovqinni bostirish (ANC)': 'Активное шумоподавление (ANC)',
+  'Shovqinni bostirish (ANC)': 'Шумоподавление (ANC)',
+};
+
+export const textLabel = (text: string, lang: Lang) => (lang === 'ru' ? TEXT_RU[text] ?? text : text);
 
 /** Telegram tili bo'yicha boshlang'ich til: rus/ukrain/belarus/qozoq → ru, qolganlari → uz */
 export function detectLang(code?: string | null): Lang {

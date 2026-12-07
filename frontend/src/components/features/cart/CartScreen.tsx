@@ -7,9 +7,10 @@ import LocationField, { type Coords } from '@/components/features/location/Locat
 import { useCart } from '@/hooks/useCart';
 import { closeApp, confirmDialog, haptic, requestPhone, useTelegram } from '@/hooks/useTelegram';
 import type { Order, SavedAddress } from '@/lib/types';
+import { colorLabel } from '@/lib/i18n';
 import { money } from '@/lib/utils';
 import { useAddressStore } from '@/store/addressStore';
-import { useT } from '@/store/langStore';
+import { useLang, useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 import CartList from './CartList';
@@ -18,6 +19,7 @@ import PaymentPicker from './PaymentPicker';
 
 export default function CartScreen() {
   const t = useT();
+  const lang = useLang();
   const { isTelegram } = useTelegram();
   const { items, delivery, total, setQty, clearCart, placeOrder } = useCart();
   const config = useShopStore((s) => s.config);
@@ -115,7 +117,7 @@ export default function CartScreen() {
         </motion.div>
         <h1 className="mt-6 text-[22px] font-extrabold tracking-[-0.02em]">{t('cart.empty.title')}</h1>
         <p className="mt-2 text-[15px] text-muted">{t('cart.empty.text')}</p>
-        <button onClick={() => setTab('catalog', 'all')} className="mt-7 h-[52px] rounded-2xl bg-ink px-8 text-[15px] font-semibold text-white">
+        <button onClick={() => setTab('catalog', null)} className="mt-7 h-[52px] rounded-2xl bg-ink px-8 text-[15px] font-semibold text-white">
           {t('cart.empty.cta')}
         </button>
       </div>
@@ -214,12 +216,14 @@ export default function CartScreen() {
 
       <section className="mt-6 px-4">
         <div className="rounded-[24px] bg-soft p-4">
-          {items.map(({ productId, qty, product }) => (
-            <div key={productId} className="flex items-start justify-between gap-3 py-1 text-[14px]">
+          {items.map(({ key, qty, product, color, price }) => (
+            <div key={key} className="flex items-start justify-between gap-3 py-1 text-[14px]">
               <span className="min-w-0 text-ink/75">
-                {product.name} <span className="whitespace-nowrap text-muted">× {qty}</span>
+                {product.name}
+                {color && <span className="text-muted"> · {colorLabel(color.name, lang)}</span>}{' '}
+                <span className="whitespace-nowrap text-muted">× {qty}</span>
               </span>
-              <span className="shrink-0 font-semibold">{money(product.price * qty)}</span>
+              <span className="shrink-0 font-semibold">{money(price * qty)}</span>
             </div>
           ))}
           <div className="flex items-start justify-between gap-3 py-1 text-[14px]">

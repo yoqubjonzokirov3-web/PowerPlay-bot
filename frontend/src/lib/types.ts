@@ -1,5 +1,14 @@
 // ── Backend ma'lumot turlari ─────────────────────────
 
+export interface ProductColor {
+  name: string;
+  hex: string;
+  /** Shu rangdagi rasm; bo'lmasa — mahsulotning asosiy rasmi */
+  imageUrl?: string;
+  /** Shu rangning narxi (USD); bo'lmasa — mahsulot narxi */
+  price?: number;
+}
+
 export interface Product {
   id: number;
   imageUrl: string;
@@ -7,8 +16,10 @@ export interface Product {
   description: string;
   features: string[];
   warranty: string | null;
-  price: number; // USD
+  price: number; // USD, ranglar ichida eng arzoni
   category: string;
+  brand: string;
+  colors: ProductColor[];
   bestseller: boolean;
   premium: boolean;
 }
@@ -43,6 +54,7 @@ export type OrderStatus = 'kutilmoqda' | 'yetkazildi';
 export interface OrderItem {
   productId: number | null;
   name: string;
+  color?: string | null;
   imageUrl: string;
   price: number;
   qty: number;
@@ -71,7 +83,7 @@ export interface Order {
 }
 
 export interface NewOrder {
-  items: { productId: number; qty: number }[];
+  items: { productId: number; qty: number; color: string | null }[];
   phone: string;
   location: string;
   latitude: number | null;
@@ -105,6 +117,8 @@ export interface SavedAddress {
 export interface CartLine {
   productId: number;
   qty: number;
+  /** Tanlangan rang nomi (rangsiz mahsulotda — null) */
+  color?: string | null;
 }
 
 // ── Telegram WebApp (faqat ishlatiladigan qismi) ─────

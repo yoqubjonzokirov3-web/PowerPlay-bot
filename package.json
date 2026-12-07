@@ -19,6 +19,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node prisma/seed.js",
     "db:reseed": "node prisma/seed.js --reset",
+    "db:sync-images": "node prisma/sync-images.js",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate"
   },

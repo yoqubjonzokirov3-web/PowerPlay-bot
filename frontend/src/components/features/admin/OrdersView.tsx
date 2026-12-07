@@ -208,7 +208,8 @@ export default function OrdersView() {
                     <ul className="space-y-0.5">
                       {o.items.map((it, i) => (
                         <li key={i}>
-                          {it.name} <span className="text-muted">× {it.qty}</span>
+                          {it.name}
+                          {it.color && <span className="text-ink/60"> · {it.color}</span>} <span className="text-muted">× {it.qty}</span>
                           {it.bump && <span className="ml-1 rounded bg-brand-50 px-1 text-[10.5px] font-semibold text-brand">bump</span>}
                         </li>
                       ))}

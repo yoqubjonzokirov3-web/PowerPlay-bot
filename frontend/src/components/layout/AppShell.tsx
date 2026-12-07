@@ -84,13 +84,16 @@ function Shop() {
   const closeProduct = useUiStore((s) => s.closeProduct);
   const storyOpen = useUiStore((s) => s.activeStory !== null);
   const closeStory = useUiStore((s) => s.closeStory);
+  const catalogDeep = useUiStore((s) => s.catalogCategory !== null);
+  const catalogBack = useUiStore((s) => s.catalogBack);
   const Screen = SCREENS[tab] ?? HomeScreen;
 
   const onBack = useCallback(() => {
     if (storyOpen) return closeStory();
     if (activeProduct) return closeProduct();
+    if (tab === 'catalog' && catalogDeep) return catalogBack();
     setTab('home');
-  }, [storyOpen, activeProduct, closeStory, closeProduct, setTab]);
+  }, [storyOpen, activeProduct, tab, catalogDeep, closeStory, closeProduct, catalogBack, setTab]);
 
   useBackButton(storyOpen || activeProduct || tab !== 'home' ? onBack : null);
 

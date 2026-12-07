@@ -1,6 +1,6 @@
 import config from '../config/default.js';
 import { HttpError } from '../middlewares/auth.middleware.js';
-import { Product } from '../models/Product.js';
+import { priceFor, Product } from '../models/Product.js';
 import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
 import { getBot } from '../core/bot.js';
@@ -15,6 +15,8 @@ const publicProduct = (p) => ({
   warranty: p.warranty,
   price: p.price,
   category: p.category,
+  brand: p.brand,
+  colors: p.colors,
   bestseller: p.bestseller,
   premium: p.premium,
 });
@@ -71,18 +73,25 @@ export async function createOrder(req, res) {
   if (!Array.isArray(items) || items.length === 0) throw new HttpError(400, "Savatcha bo'sh");
   if (items.length > 50) throw new HttpError(400, "Mahsulotlar soni juda ko'p");
 
-  const qtyById = new Map();
+  // Bir xil mahsulot + rang qatorlari birlashtiriladi
+  const lines = new Map();
   for (const it of items) {
     const id = Number(it?.productId);
     const qty = Math.floor(Number(it?.qty));
+    const color = typeof it?.color === 'string' ? it.color.trim().slice(0, 40) : '';
     if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(qty) || qty <= 0 || qty > 99) {
       throw new HttpError(400, "Mahsulot ma'lumotlari noto'g'ri");
     }
-    qtyById.set(id, (qtyById.get(id) ?? 0) + qty);
+    const key = `${id}|${color}`;
+    const line = lines.get(key) ?? { productId: id, color, qty: 0 };
+    line.qty = Math.min(99, line.qty + qty);
+    lines.set(key, line);
   }
 
-  const products = await Product.findByIds([...qtyById.keys()]);
-  if (products.length !== qtyById.size) throw new HttpError(409, "Ba'zi mahsulotlar sotuvda yo'q. Savatchani yangilang.");
+  const ids = [...new Set([...lines.values()].map((l) => l.productId))];
+  const products = await Product.findByIds(ids);
+  if (products.length !== ids.length) throw new HttpError(409, "Ba'zi mahsulotlar sotuvda yo'q. Savatchani yangilang.");
+  const productById = new Map(products.map((p) => [p.id, p]));
 
   const normalizedPhone = normalizePhone(phone);
   if (!normalizedPhone) throw new HttpError(400, "Telefon raqamini to'g'ri kiriting");
@@ -95,13 +104,23 @@ export async function createOrder(req, res) {
 
   const method = config.shop.paymentMethods.find((m) => m.id === paymentMethod) ?? config.shop.paymentMethods[0];
 
-  const orderItems = products.map((p) => ({
-    productId: p.id,
-    name: p.name,
-    imageUrl: p.imageUrl,
-    price: p.price,
-    qty: qtyById.get(p.id),
-  }));
+  const orderItems = [...lines.values()].map(({ productId, color, qty }) => {
+    const p = productById.get(productId);
+    let picked = null;
+    if (p.colors.length) {
+      // Rangi bor mahsulot: rang ko'rsatilmagan bo'lsa — birinchi rang
+      picked = color ? p.colors.find((c) => c.name === color) : p.colors[0];
+      if (!picked) throw new HttpError(409, `"${p.name}" uchun tanlangan rang sotuvda yo'q. Savatchani yangilang.`);
+    }
+    return {
+      productId: p.id,
+      name: p.name,
+      color: picked?.name ?? null,
+      imageUrl: picked?.imageUrl || p.imageUrl,
+      price: priceFor(p, picked?.name),
+      qty,
+    };
+  });
 
   const totalCents = orderItems.reduce((sum, it) => sum + cents(it.price) * it.qty, 0) + cents(config.shop.deliveryPrice);
   const total = totalCents / 100;

@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Phone, Receipt, RefreshCw, RotateCcw } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useTelegram } from '@/hooks/useTelegram';
-import type { TKey } from '@/lib/i18n';
+import { colorLabel, type TKey } from '@/lib/i18n';
 import type { OrderStatus } from '@/lib/types';
 import { dateTime, money, toCents } from '@/lib/utils';
 import { useLang, useT } from '@/store/langStore';
@@ -106,7 +106,8 @@ export default function ProfileScreen() {
                     <div key={idx} className="flex items-center gap-2.5">
                       <img src={it.imageUrl} alt="" className="h-10 w-10 rounded-xl bg-soft object-cover" />
                       <p className="min-w-0 flex-1 truncate text-[13.5px]">
-                        {it.name} <span className="text-muted">× {it.qty}</span>
+                        {it.name}
+                        {it.color && <span className="text-muted"> · {colorLabel(it.color, lang)}</span>} <span className="text-muted">× {it.qty}</span>
                       </p>
                       <span className="text-[13px] font-semibold">{money(it.price * it.qty)}</span>
                     </div>
