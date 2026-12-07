@@ -10,6 +10,12 @@ try {
 }
 
 const env = process.env;
+
+// Hosting panellariga .env'dan ko'chirilganda qolib ketgan qo'shtirnoq va bo'sh joylarni tozalash
+for (const key of ['DATABASE_URL', 'DIRECT_URL', 'BOT_TOKEN', 'BOT_WEBHOOK_SECRET', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'JWT_SECRET', 'WEBAPP_URL', 'PUBLIC_URL']) {
+  if (env[key]) env[key] = env[key].trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
+}
+
 const bool = (v, def = false) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
 
 const cableImage = 'https://images.unsplash.com/photo-1639675960002-2f414c58ed79?w=600&q=80&auto=format&fit=crop';
