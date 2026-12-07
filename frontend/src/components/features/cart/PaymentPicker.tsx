@@ -37,8 +37,8 @@ export default function PaymentPicker({ methods, value, onChange }: PaymentPicke
               }`}
             >
               <div
-                className={`flex h-11 w-full items-center justify-center overflow-hidden rounded-xl px-1.5 ${
-                  m.id === 'naqd' ? (active ? 'bg-brand text-white' : 'bg-white text-ink/70') : 'bg-white text-ink/70'
+                className={`flex h-11 w-full items-center justify-center overflow-hidden rounded-xl bg-white px-1.5 ${
+                  active ? 'text-brand' : 'text-ink/70'
                 }`}
               >
                 <PaymentLogo id={m.id} className="h-8 w-full object-contain" />

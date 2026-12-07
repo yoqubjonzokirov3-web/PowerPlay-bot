@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import ProductCard, { ProductCardSkeleton } from '@/components/features/product/ProductCard';
 import StoriesRow from '@/components/features/stories/StoriesRow';
+import Logo from '@/components/ui/Logo';
 import { useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
@@ -15,6 +16,7 @@ export default function HomeScreen() {
   const t = useT();
   const products = useShopStore((s) => s.products);
   const loading = useShopStore((s) => s.loading);
+  const shopName = useShopStore((s) => s.config?.shopName) ?? 'PowerPlay';
   const setTab = useUiStore((s) => s.setTab);
 
   const popular = [...products].sort((a, b) => Number(b.bestseller) - Number(a.bestseller)).slice(0, 8);
@@ -39,9 +41,10 @@ export default function HomeScreen() {
           <div className="absolute -bottom-20 right-4 h-44 w-44 rounded-full bg-violet-500/30 blur-3xl" />
 
           <div className="relative flex h-full flex-col justify-between p-5">
-            <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-[11.5px] font-semibold text-white/90 ring-1 ring-white/15 backdrop-blur">
-              {t('home.hero.badge')}
-            </span>
+            <div className="flex items-center gap-2">
+              <Logo size={34} radius={10} className="shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)]" />
+              <span className="text-[16px] font-extrabold tracking-[-0.02em] text-white">{shopName}</span>
+            </div>
             <div>
               <h2 className="max-w-[240px] text-[26px] font-extrabold leading-[1.08] tracking-[-0.025em] text-white">
                 {t('home.hero.title')}

@@ -2,23 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import { CircleCheck, MapPin, Minus, Plus, ShieldCheck, Truck, Wallet, X, type LucideIcon } from 'lucide-react';
+import { CircleCheck, Minus, Plus, ShieldCheck, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { haptic, openLink } from '@/hooks/useTelegram';
+import { haptic } from '@/hooks/useTelegram';
 import type { Product } from '@/lib/types';
 import { money } from '@/lib/utils';
 import { useT } from '@/store/langStore';
-import { useShopStore } from '@/store/shopStore';
-import { usePaymentLabel } from '@/components/features/cart/PaymentPicker';
 import { useUiStore } from '@/store/uiStore';
-
-interface TrustItem {
-  icon: LucideIcon;
-  title: string;
-  text: string;
-  onClick?: () => void;
-  wide?: boolean;
-}
 
 /** Mahsulot ustiga bosilganda ochiladigan bottom sheet */
 export default function ProductSheet() {
@@ -41,8 +31,6 @@ export default function ProductSheet() {
 
 function Sheet({ product, onClose }: { product: Product; onClose: () => void }) {
   const t = useT();
-  const paymentLabel = usePaymentLabel();
-  const config = useShopStore((s) => s.config);
   const { addToCart } = useCart();
   const controls = useDragControls();
   const [qty, setQty] = useState(1);
@@ -52,14 +40,6 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
     haptic.success();
     onClose();
   };
-
-  const trust: TrustItem[] = [
-    { icon: Truck, title: t('product.delivery'), text: t('product.deliveryText', { price: money(config?.deliveryPrice ?? 0) }) },
-  ];
-  if (config?.address) trust.push({ icon: MapPin, title: t('product.shop'), text: config.address, onClick: () => openLink(config.mapUrl) });
-  if (config?.paymentMethods.length) {
-    trust.push({ icon: Wallet, title: t('product.payment'), text: config.paymentMethods.map(paymentLabel).join(' · '), wide: true });
-  }
 
   return (
     <>
@@ -148,32 +128,6 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
               </ul>
             </div>
           )}
-
-          <div className="mt-6 grid grid-cols-2 gap-2.5">
-            {trust.map(({ icon: Icon, title, text, onClick, wide }) => {
-              const body = (
-                <>
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand shadow-sm">
-                    <Icon size={18} strokeWidth={2.2} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[12.5px] font-semibold leading-tight">{title}</p>
-                    <p className="mt-0.5 text-[11px] leading-tight text-muted">{text}</p>
-                  </div>
-                </>
-              );
-              const cls = `flex items-center gap-2.5 rounded-2xl bg-soft p-3 text-left ${wide ? 'col-span-2' : ''}`;
-              return onClick ? (
-                <button key={title} onClick={onClick} className={cls}>
-                  {body}
-                </button>
-              ) : (
-                <div key={title} className={cls}>
-                  {body}
-                </div>
-              );
-            })}
-          </div>
         </div>
 
         <div className="shrink-0 border-t border-line bg-white px-4 pt-3" style={{ paddingBottom: 'max(14px, env(safe-area-inset-bottom))' }}>

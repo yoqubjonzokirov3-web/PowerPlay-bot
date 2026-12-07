@@ -3,16 +3,13 @@
 import { motion } from 'framer-motion';
 import ShopInfo from '@/components/features/shop/ShopInfo';
 import Logo from '@/components/ui/Logo';
-import { haptic } from '@/hooks/useTelegram';
 import { useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
-import { useUiStore } from '@/store/uiStore';
 
 /** "Ma'lumot" bo'limi: do'kon logotipi va barcha ma'lumotlar */
 export default function InfoScreen() {
   const t = useT();
   const config = useShopStore((s) => s.config);
-  const setTab = useUiStore((s) => s.setTab);
 
   return (
     <div className="pb-nav" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
@@ -44,26 +41,6 @@ export default function InfoScreen() {
       <section className="mt-5 px-4">
         <ShopInfo />
       </section>
-
-      {config && config.categories.length > 0 && (
-        <section className="mt-6 px-4">
-          <h2 className="text-[18px] font-extrabold tracking-[-0.02em]">{t('info.categories')}</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {config.categories.map((c) => (
-              <button
-                key={c}
-                onClick={() => {
-                  haptic.light();
-                  setTab('catalog', c);
-                }}
-                className="h-9 rounded-full bg-soft px-4 text-[13.5px] font-semibold text-ink/80 active:scale-[0.97]"
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

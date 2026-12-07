@@ -71,7 +71,7 @@ const config = {
   shop: {
     name: 'PowerPlay',
     currency: 'USD',
-    address: "Malika bozori, A-31 do'kon",
+    address: "Malika bozori, A-30 do'kon",
     mapUrl: `https://yandex.uz/maps/?text=${encodeURIComponent('Malika bozori, Toshkent')}`,
     phones: ['+998903597949', '+998881094848'],
     paymentMethods: [

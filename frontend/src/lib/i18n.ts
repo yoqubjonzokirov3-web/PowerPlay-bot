@@ -63,7 +63,6 @@ const uz = {
   // Bosh sahifa
   'home.welcome': 'Xush kelibsiz 👋',
   'home.hello': ({ name }) => `Salom, ${name}!`,
-  'home.hero.badge': '✦ Yangi kolleksiya',
   'home.hero.title': 'Yangi aksessuar tanlash',
   'home.hero.sub': 'Original aksessuarlar · Tez yetkazish',
   'home.hero.cta': 'Tanlash',
@@ -84,11 +83,7 @@ const uz = {
   'product.addFor': ({ price }) => `Savatchaga qo'shish — ${price}`,
   'product.warranty': ({ w }) => `Kafolat: ${w}`,
   'product.qty': 'Miqdor',
-  'product.features': 'Afzalliklari va tarkibi',
-  'product.delivery': 'Yetkazib berish',
-  'product.deliveryText': ({ price }) => `${price} dan, manzilga qarab`,
-  'product.shop': "Do'kon",
-  'product.payment': "To'lov",
+  'product.features': 'Afzalliklari',
 
   // Savatcha
   'cart.title': 'Savatcha',
@@ -175,7 +170,6 @@ const uz = {
   'info.delivery': 'Yetkazib berish',
   'info.deliveryText': ({ price }) => `Kamida ${price} — narx manzilga qarab belgilanadi`,
   'info.payments': "To'lov turlari",
-  'info.categories': 'Kategoriyalar',
 } satisfies Record<string, Entry>;
 
 export type TKey = keyof typeof uz;
@@ -223,7 +217,6 @@ const ru: Record<TKey, Entry> = {
 
   'home.welcome': 'Добро пожаловать 👋',
   'home.hello': ({ name }) => `Привет, ${name}!`,
-  'home.hero.badge': '✦ Новая коллекция',
   'home.hero.title': 'Выберите новый аксессуар',
   'home.hero.sub': 'Оригинальные аксессуары · Быстрая доставка',
   'home.hero.cta': 'Выбрать',
@@ -242,11 +235,7 @@ const ru: Record<TKey, Entry> = {
   'product.addFor': ({ price }) => `В корзину — ${price}`,
   'product.warranty': ({ w }) => `Гарантия: ${w}`,
   'product.qty': 'Количество',
-  'product.features': 'Преимущества и комплектация',
-  'product.delivery': 'Доставка',
-  'product.deliveryText': ({ price }) => `от ${price}, зависит от адреса`,
-  'product.shop': 'Магазин',
-  'product.payment': 'Оплата',
+  'product.features': 'Преимущества',
 
   'cart.title': 'Корзина',
   'cart.empty.title': 'Ваша корзина пуста',
@@ -326,7 +315,6 @@ const ru: Record<TKey, Entry> = {
   'info.delivery': 'Доставка',
   'info.deliveryText': ({ price }) => `От ${price} — стоимость зависит от адреса`,
   'info.payments': 'Способы оплаты',
-  'info.categories': 'Категории',
 };
 
 const DICT: Record<Lang, Record<TKey, Entry>> = { uz, ru };
