@@ -78,6 +78,7 @@ Environment: `NODE_ENV=production`, `DATABASE_URL`, `DIRECT_URL`, `BOT_TOKEN`, `
 
 ### Frontend → Vercel
 
+- GitHub'ga ulangan: `main` ga push qilinsa avtomatik deploy bo'ladi (faqat `frontend/` o'zgarganda)
 - Root directory: `frontend`
 - Environment: `NEXT_PUBLIC_API_URL=https://<render-servis>.onrender.com`
 
