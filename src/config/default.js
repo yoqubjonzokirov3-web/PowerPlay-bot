@@ -16,6 +16,15 @@ for (const key of ['DATABASE_URL', 'DIRECT_URL', 'BOT_TOKEN', 'BOT_WEBHOOK_SECRE
   if (env[key]) env[key] = env[key].trim().replace(/^(["'])(.*)\1$/s, '$2').trim();
 }
 
+// Baza manzili: qiymat ichidan faqat postgresql://... qismini olish (masalan `psql '...'` yoki `KEY=...` bo'lsa ham)
+for (const key of ['DATABASE_URL', 'DIRECT_URL']) {
+  const raw = env[key];
+  if (!raw) continue;
+  const match = raw.match(/postgres(?:ql)?:\/\/[^\s"'`]+/);
+  if (match) env[key] = match[0];
+  else console.warn(`⚠️  ${key} postgresql:// manzil emas (boshi: "${raw.slice(0, 3)}…", uzunligi: ${raw.length})`);
+}
+
 const bool = (v, def = false) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
 
 const cableImage = 'https://images.unsplash.com/photo-1639675960002-2f414c58ed79?w=600&q=80&auto=format&fit=crop';
