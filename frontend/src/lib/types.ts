@@ -1,0 +1,160 @@
+// ── Backend ma'lumot turlari ─────────────────────────
+
+export interface Product {
+  id: number;
+  imageUrl: string;
+  name: string;
+  description: string;
+  features: string[];
+  warranty: string | null;
+  price: number; // USD
+  category: string;
+  bestseller: boolean;
+  premium: boolean;
+}
+
+export interface PaymentMethod {
+  id: string;
+  label: string;
+}
+
+export interface OrderBump {
+  id: string;
+  name: string;
+  price: number;
+  imageUrl: string;
+}
+
+export interface ShopConfig {
+  shopName: string;
+  currency: string;
+  address: string;
+  mapUrl: string;
+  phones: string[];
+  orderBump: OrderBump | null;
+  paymentMethods: PaymentMethod[];
+  deliveryPrice: number;
+  categories: string[];
+}
+
+export interface Me {
+  telegramId: string;
+  name: string;
+  username: string | null;
+  phone: string | null;
+  isDev: boolean;
+}
+
+export type OrderStatus = 'kutilmoqda' | 'yetkazildi';
+
+export interface OrderItem {
+  productId: number | null;
+  name: string;
+  imageUrl: string;
+  price: number;
+  qty: number;
+  bump?: boolean;
+}
+
+export interface OrderUser {
+  id: number;
+  telegramId: string;
+  name: string;
+  username: string | null;
+  phone: string | null;
+}
+
+export interface Order {
+  id: number;
+  items: OrderItem[];
+  total: number;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  paymentMethod: string;
+  status: OrderStatus;
+  createdAt: string;
+  user?: OrderUser;
+}
+
+export interface NewOrder {
+  items: { productId: number; qty: number }[];
+  bump: boolean;
+  phone: string;
+  location: string;
+  latitude: number | null;
+  longitude: number | null;
+  paymentMethod: string;
+}
+
+export interface AdminStats {
+  total: number;
+  pending: number;
+  delivered: number;
+  revenue: number;
+  today: number;
+  customers: number;
+}
+
+export type ProductInput = Omit<Product, 'id'>;
+
+// ── Mini App holati ──────────────────────────────────
+
+export type Tab = 'home' | 'catalog' | 'cart' | 'profile';
+
+export interface CartLine {
+  productId: number;
+  qty: number;
+}
+
+// ── Telegram WebApp (faqat ishlatiladigan qismi) ─────
+
+export interface TelegramUser {
+  id: number;
+  first_name: string;
+  last_name?: string;
+  username?: string;
+  photo_url?: string;
+}
+
+type Callback = () => void;
+
+export interface TelegramWebApp {
+  initData: string;
+  initDataUnsafe: { user?: TelegramUser };
+  version: string;
+  isVersionAtLeast(version: string): boolean;
+  ready(): void;
+  expand(): void;
+  close(): void;
+  openLink(url: string): void;
+  setHeaderColor(color: string): void;
+  setBackgroundColor(color: string): void;
+  setBottomBarColor(color: string): void;
+  disableVerticalSwipes(): void;
+  requestContact(cb: (ok: boolean, res?: { responseUnsafe?: { contact?: { phone_number?: string } } }) => void): void;
+  BackButton: { show(): void; hide(): void; onClick(cb: Callback): void; offClick(cb: Callback): void };
+  HapticFeedback: {
+    impactOccurred(style: 'light' | 'medium' | 'heavy'): void;
+    notificationOccurred(type: 'success' | 'error' | 'warning'): void;
+    selectionChanged(): void;
+  };
+  CloudStorage: {
+    getItem(key: string, cb: (err: unknown, value?: string) => void): void;
+    setItem(key: string, value: string): void;
+  };
+  LocationManager?: {
+    isLocationAvailable: boolean;
+    isAccessRequested: boolean;
+    isAccessGranted: boolean;
+    init(cb: Callback): void;
+    getLocation(cb: (loc: { latitude: number; longitude: number } | null) => void): void;
+    openSettings?(): void;
+  };
+}
+
+declare global {
+  interface Window {
+    Telegram?: { WebApp: TelegramWebApp };
+  }
+}

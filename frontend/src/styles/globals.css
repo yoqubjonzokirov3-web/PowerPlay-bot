@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-ink: #0b0b14;
+  --color-muted: #8a8fa3;
+  --color-line: #eef0f5;
+  --color-soft: #f4f5f9;
+  --color-brand: #4f46e5;
+  --color-brand-600: #4338ca;
+  --color-brand-50: #eef0ff;
+  --color-danger: #ef233c;
+  --color-night: #0c0e1f;
+  --color-ok: #10b981;
+}
+
+@layer base {
+  html,
+  body {
+    background: #ffffff;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  img {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+}
+
+@layer components {
+  /* Mini App */
+  .tma {
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  .tma input,
+  .tma textarea {
+    font-size: 16px;
+  }
+
+  .pb-nav {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-soft);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+    animation: shimmer 1.3s infinite;
+  }
+
+  /* Admin */
+  .input {
+    height: 42px;
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--color-line);
+    background: #fff;
+    padding: 0 14px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input:focus {
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 4px rgb(79 70 229 / 0.12);
+  }
+  textarea.input {
+    height: auto;
+    padding: 10px 14px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .row-new {
+    animation: flash 3s ease-out;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes flash {
+  from {
+    background-color: rgb(79 70 229 / 0.12);
+  }
+  to {
+    background-color: transparent;
+  }
+}

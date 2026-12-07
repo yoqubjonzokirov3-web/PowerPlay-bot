@@ -1,0 +1,36 @@
+{
+  "name": "powerplay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PowerPlay — aksessuarlar do'koni: Telegram Bot + API (Render) va Next.js Mini App + Admin Panel (Vercel)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "npm install && npm --prefix frontend install",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "node --watch-path=src --watch-path=prisma --watch-path=.env src/index.js",
+    "dev:web": "npm --prefix frontend run dev",
+    "start": "node src/index.js",
+    "build:web": "npm --prefix frontend run build",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.js",
+    "db:reseed": "node prisma/seed.js --reset",
+    "db:studio": "prisma studio",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "grammy": "^1.48.0",
+    "jsonwebtoken": "^9.0.3",
+    "prisma": "^6.19.3"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

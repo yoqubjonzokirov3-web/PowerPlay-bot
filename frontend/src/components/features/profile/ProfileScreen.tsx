@@ -1,0 +1,138 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { Phone, Receipt, RefreshCw, RotateCcw } from 'lucide-react';
+import ShopInfo from '@/components/features/shop/ShopInfo';
+import { useCart } from '@/hooks/useCart';
+import { useTelegram } from '@/hooks/useTelegram';
+import type { OrderStatus } from '@/lib/types';
+import { dateTime, money, toCents } from '@/lib/utils';
+import { useShopStore } from '@/store/shopStore';
+
+const STATUS: Record<OrderStatus, { label: string; cls: string }> = {
+  kutilmoqda: { label: 'Kutilmoqda', cls: 'bg-amber-50 text-amber-700' },
+  yetkazildi: { label: 'Yetkazildi', cls: 'bg-emerald-50 text-emerald-700' },
+};
+
+export default function ProfileScreen() {
+  const { user } = useTelegram();
+  const me = useShopStore((s) => s.me);
+  const orders = useShopStore((s) => s.orders);
+  const ordersLoading = useShopStore((s) => s.ordersLoading);
+  const loadAccount = useShopStore((s) => s.loadAccount);
+  const { reorder } = useCart();
+
+  const name = me?.name || [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Mehmon';
+  const username = me?.username || user?.username;
+  const spent = orders.reduce((s, o) => s + toCents(o.total), 0) / 100;
+
+  return (
+    <div className="pb-nav" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
+      <h1 className="px-4 text-[26px] font-extrabold tracking-[-0.03em]">Profil</h1>
+
+      <section className="mt-4 px-4">
+        <div className="relative overflow-hidden rounded-[28px] bg-night p-5 text-white">
+          <div className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-brand/50 blur-3xl" />
+          <div className="relative flex items-center gap-3.5">
+            {user?.photo_url ? (
+              <img src={user.photo_url} alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-white/20" />
+            ) : (
+              <div className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brand to-violet-500 text-[22px] font-bold">
+                {name[0]?.toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-[18px] font-bold">{name}</p>
+              {username && <p className="text-[13px] text-white/60">@{username}</p>}
+              <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-white/75">
+                <Phone size={13} /> {me?.phone || "Raqam qo'shilmagan"}
+              </p>
+            </div>
+          </div>
+          <div className="relative mt-5 grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl bg-white/[0.07] p-3 ring-1 ring-white/10">
+              <p className="text-[11.5px] text-white/60">Buyurtmalar</p>
+              <p className="mt-1 text-[16.5px] font-extrabold">{orders.length} ta</p>
+            </div>
+            <div className="rounded-2xl bg-white/[0.07] p-3 ring-1 ring-white/10">
+              <p className="text-[11.5px] text-white/60">Jami xarid</p>
+              <p className="mt-1 truncate text-[16.5px] font-extrabold">{money(spent)}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-7 px-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[18px] font-extrabold tracking-[-0.02em]">📜 Mening buyurtmalarim</h2>
+          <button onClick={loadAccount} className="grid h-9 w-9 place-items-center rounded-full bg-soft text-ink/70" aria-label="Yangilash">
+            <RefreshCw size={16} className={ordersLoading ? 'animate-spin' : ''} />
+          </button>
+        </div>
+
+        {!ordersLoading && orders.length === 0 && (
+          <div className="mt-4 flex flex-col items-center rounded-[24px] bg-soft px-6 py-10 text-center">
+            <Receipt size={30} className="text-muted" strokeWidth={1.6} />
+            <p className="mt-3 text-[15px] font-semibold">Hali buyurtmalar yo'q</p>
+            <p className="mt-1 text-[13px] text-muted">Birinchi buyurtmangiz shu yerda ko'rinadi</p>
+          </div>
+        )}
+
+        <div className="mt-4 space-y-3">
+          {orders.map((o, i) => {
+            const st = STATUS[o.status] ?? STATUS.kutilmoqda;
+            return (
+              <motion.article
+                key={o.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(i, 6) * 0.04 }}
+                className="rounded-[24px] bg-white p-4 ring-1 ring-line"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[15px] font-bold">Buyurtma #{o.id}</p>
+                    <p className="text-[12px] text-muted">{dateTime(o.createdAt)}</p>
+                  </div>
+                  <span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${st.cls}`}>{st.label}</span>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {o.items.map((it, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <img src={it.imageUrl} alt="" className="h-10 w-10 rounded-xl bg-soft object-cover" />
+                      <p className="min-w-0 flex-1 truncate text-[13.5px]">
+                        {it.name} <span className="text-muted">× {it.qty}</span>
+                      </p>
+                      <span className="text-[13px] font-semibold">{money(it.price * it.qty)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
+                  <span className="text-[13px] text-muted">Jami</span>
+                  <span className="text-[17px] font-extrabold">{money(o.total)}</span>
+                </div>
+
+                <motion.button
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => reorder(o)}
+                  className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-soft text-[14px] font-semibold text-brand"
+                >
+                  <RotateCcw size={16} /> Yana shundan buyurtma qilish
+                </motion.button>
+              </motion.article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mt-7 px-4">
+        <h2 className="text-[18px] font-extrabold tracking-[-0.02em]">🏬 Do'kon</h2>
+        <div className="mt-3">
+          <ShopInfo />
+        </div>
+      </section>
+    </div>
+  );
+}
