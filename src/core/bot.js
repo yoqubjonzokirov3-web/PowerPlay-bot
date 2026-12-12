@@ -2,6 +2,9 @@ import { Bot } from 'grammy';
 import config from '../config/default.js';
 import { registerBotHandlers } from '../controllers/botController.js';
 
+/** callback_query — narx/to'lov tugmalari uchun */
+const ALLOWED_UPDATES = ['message', 'callback_query'];
+
 let bot = null;
 
 export function getBot() {
@@ -68,14 +71,14 @@ export async function startBot() {
       // drop_pending_updates yo'q: uyquda bo'lgan serverni uyg'otgan xabar yo'qolmasin
       await bot.api.setWebhook(url, {
         secret_token: config.bot.webhookSecret || undefined,
-        allowed_updates: ['message'],
+        allowed_updates: ALLOWED_UPDATES,
       });
       console.log(`🤖 @${bot.botInfo.username} webhook rejimida: ${url}`);
     } else {
       await bot.api.deleteWebhook({ drop_pending_updates: false });
       bot.start({
         drop_pending_updates: true,
-        allowed_updates: ['message'],
+        allowed_updates: ALLOWED_UPDATES,
         onStart: (info) => console.log(`🤖 @${info.username} polling rejimida ishga tushdi`),
       }).catch((err) => console.error('🤖 Polling to\'xtadi:', err.message));
     }

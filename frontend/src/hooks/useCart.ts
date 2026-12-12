@@ -25,7 +25,7 @@ export interface CartItem {
 type OrderDetails = Omit<NewOrder, 'items'>;
 
 /** Savatcha logikasi: mahsulotlar, summa (sentlarda hisoblanadi), qo'shish, buyurtma berish */
-export function useCart() {
+export function useCart({ pickup = false }: { pickup?: boolean } = {}) {
   const lines = useCartStore((s) => s.lines);
   const products = useShopStore((s) => s.products);
   const config = useShopStore((s) => s.config);
@@ -54,7 +54,7 @@ export function useCart() {
   const count = items.reduce((s, i) => s + i.qty, 0);
   const subtotalCents = items.reduce((s, i) => s + i.qty * toCents(i.price), 0);
   // Yetkazib berishning eng kam narxi — jami summaga qo'shiladi, aniq narxni menejer aytadi
-  const deliveryCents = toCents(config?.deliveryPrice ?? 0);
+  const deliveryCents = pickup ? 0 : toCents(config?.deliveryPrice ?? 0);
 
   const addToCart = useCallback((productId: number, qty = 1, color: string | null = null, { silent = false } = {}) => {
     useCartStore.getState().add(productId, qty, color);

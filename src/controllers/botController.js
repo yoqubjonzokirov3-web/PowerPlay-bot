@@ -1,6 +1,8 @@
 import { InlineKeyboard, Keyboard } from 'grammy';
 import config from '../config/default.js';
 import { User } from '../models/User.js';
+import { escapeHtml, prettyPhone } from '../utils/format.js';
+import { registerPaymentHandlers } from './paymentBotController.js';
 
 const hasWebApp = () => config.webAppUrl.startsWith('https://');
 
@@ -11,8 +13,6 @@ const normalizePhone = (raw) => {
   const digits = String(raw || '').replace(/\D/g, '');
   return digits ? `+${digits}` : null;
 };
-
-const prettyPhone = (p) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, '+998 $1 $2 $3 $4');
 
 const contactLines = () => [
   `📍 ${config.shop.address}`,
@@ -110,22 +110,9 @@ export function registerBotHandlers(bot) {
     if (hasWebApp()) await ctx.reply("Endi xarid qilishingiz mumkin 👇", { reply_markup: shopKeyboard() });
   });
 
+  registerPaymentHandlers(bot);
+
   bot.on('message', (ctx) =>
     ctx.reply("Xabaringiz uchun rahmat! Buyurtma berish uchun do'konni oching 👇", { reply_markup: shopKeyboard() }),
   );
-}
-
-export async function sendOrderConfirmation(bot, telegramId) {
-  if (!bot) return false;
-  try {
-    await bot.api.sendMessage(telegramId, config.bot.orderMessage);
-    return true;
-  } catch (err) {
-    console.warn(`⚠️  Bot xabari yuborilmadi (${telegramId}): ${err.description || err.message}`);
-    return false;
-  }
-}
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 }

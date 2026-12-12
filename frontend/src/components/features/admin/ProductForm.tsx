@@ -26,7 +26,6 @@ export interface ProductFormState {
   brand: string;
   colors: ColorRow[];
   bestseller: boolean;
-  premium: boolean;
 }
 
 const NEW_COLOR: ColorRow = { name: '', hex: '#1d1d1f', imageUrl: '', price: '' };
@@ -42,7 +41,6 @@ export const EMPTY_PRODUCT: ProductFormState = {
   brand: '',
   colors: [],
   bestseller: false,
-  premium: false,
 };
 
 export const toFormState = (p: Product): ProductFormState => ({
@@ -57,7 +55,6 @@ export const toFormState = (p: Product): ProductFormState => ({
   brand: p.brand ?? '',
   colors: (p.colors ?? []).map((c) => ({ name: c.name, hex: c.hex, imageUrl: c.imageUrl ?? '', price: c.price === undefined ? '' : String(c.price) })),
   bestseller: p.bestseller,
-  premium: p.premium,
 });
 
 interface ProductFormProps {
@@ -113,7 +110,6 @@ export default function ProductForm({ product, categories, brands, onClose, onSa
           ...(c.price.trim() ? { price: Number(c.price.replace(',', '.')) } : {}),
         })),
       bestseller: form.bestseller,
-      premium: form.premium,
     };
     setSaving(true);
     try {
@@ -252,8 +248,8 @@ export default function ProductForm({ product, categories, brands, onClose, onSa
           </div>
 
           <div className="flex flex-wrap gap-3 sm:col-span-2">
-            <Check label="🔥 Eng ko'p sotilgan" checked={form.bestseller} onChange={set('bestseller')} />
-            <Check label="💎 Premium" checked={form.premium} onChange={set('premium')} />
+            <Check label="Bosh sahifadagi «Ommabop» ro'yxatida oldinda tursin" checked={form.bestseller} onChange={set('bestseller')} />
+            <p className="w-full text-[12px] text-muted">💎 Premium belgisi narxi $300 va undan qimmat mahsulotlarga avtomatik qo'yiladi.</p>
           </div>
 
           {error && <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-600 sm:col-span-2">{error}</p>}

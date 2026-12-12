@@ -37,7 +37,6 @@ const config = {
     /** polling — lokal; webhook — Render; off — bot faqat xabar yuboradi (webhook'ga tegmaydi) */
     mode: (env.BOT_MODE || 'polling').toLowerCase(),
     webhookSecret: env.BOT_WEBHOOK_SECRET || '',
-    orderMessage: "Buyurtmangiz muvaffaqiyatli qabul qilindi! Menejerimiz tez orada bog'lanadi 🎧",
   },
 
   /** Mini App (Vercel) manzili — bot tugmasi va CORS uchun */

@@ -38,7 +38,7 @@ export default function HomeScreen() {
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative h-[228px] overflow-hidden rounded-[28px] bg-night"
+          className="relative h-[242px] overflow-hidden rounded-[28px] bg-night"
         >
           <img src={HERO_IMG} alt="" className="absolute inset-y-0 right-0 h-full w-[68%] object-cover opacity-90" />
           <div className="absolute inset-0 bg-gradient-to-r from-night via-night/85 to-transparent" />
@@ -47,7 +47,7 @@ export default function HomeScreen() {
 
           <div className="relative flex h-full flex-col justify-between p-5">
             <div className="flex items-center gap-2">
-              <Logo size={34} radius={10} className="shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)]" />
+              <Logo size={44} radius={22} className="bg-white p-1 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)]" />
               <span className="text-[16px] font-extrabold tracking-[-0.02em] text-white">{shopName}</span>
             </div>
             <div>

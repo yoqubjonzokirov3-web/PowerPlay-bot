@@ -2,7 +2,6 @@
 
 import { ChevronRight, MapPin, Phone, Truck, Wallet, type LucideIcon } from 'lucide-react';
 import PaymentLogo from '@/components/features/cart/PaymentLogo';
-import { usePaymentLabel } from '@/components/features/cart/PaymentPicker';
 import { haptic, openLink } from '@/hooks/useTelegram';
 import { money, prettyPhone } from '@/lib/utils';
 import { useT } from '@/store/langStore';
@@ -11,7 +10,6 @@ import { useShopStore } from '@/store/shopStore';
 /** Do'kon manzili, telefonlar, yetkazib berish va to'lov turlari */
 export default function ShopInfo() {
   const t = useT();
-  const paymentLabel = usePaymentLabel();
   const config = useShopStore((s) => s.config);
   if (!config) return null;
 
@@ -66,7 +64,7 @@ export default function ShopInfo() {
                 <span className="flex h-6 w-10 items-center justify-center overflow-hidden text-ink/70">
                   <PaymentLogo id={m.id} size={16} className="h-6 w-10 object-contain" />
                 </span>
-                {paymentLabel(m)}
+                {m.id === 'naqd' ? t('pay.naqd') : m.label}
               </span>
             ))}
           </div>

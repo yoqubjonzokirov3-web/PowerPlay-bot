@@ -3,8 +3,8 @@ import { HttpError } from '../middlewares/auth.middleware.js';
 import { priceFor, Product } from '../models/Product.js';
 import { Order } from '../models/Order.js';
 import { User } from '../models/User.js';
-import { getBot } from '../core/bot.js';
-import { sendOrderConfirmation } from './botController.js';
+import { orderCreated, resendPaymentMenu } from '../services/orderFlow.js';
+import { PICKUP } from '../services/orderMessages.js';
 
 const publicProduct = (p) => ({
   id: p.id,
@@ -18,7 +18,6 @@ const publicProduct = (p) => ({
   brand: p.brand,
   colors: p.colors,
   bestseller: p.bestseller,
-  premium: p.premium,
 });
 
 const cents = (usd) => Math.round(Number(usd) * 100);
@@ -68,7 +67,7 @@ export async function getMyOrders(req, res) {
 }
 
 export async function createOrder(req, res) {
-  const { items, phone, location, latitude, longitude, paymentMethod } = req.body ?? {};
+  const { items, phone, location, latitude, longitude, deliveryType, lang } = req.body ?? {};
 
   if (!Array.isArray(items) || items.length === 0) throw new HttpError(400, "Savatcha bo'sh");
   if (items.length > 50) throw new HttpError(400, "Mahsulotlar soni juda ko'p");
@@ -96,13 +95,12 @@ export async function createOrder(req, res) {
   const normalizedPhone = normalizePhone(phone);
   if (!normalizedPhone) throw new HttpError(400, "Telefon raqamini to'g'ri kiriting");
 
+  const pickup = deliveryType === PICKUP;
   const lat = latitude === null || latitude === undefined || latitude === '' ? null : Number(latitude);
   const lng = longitude === null || longitude === undefined || longitude === '' ? null : Number(longitude);
-  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  const hasCoords = !pickup && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   const address = String(location ?? '').trim().slice(0, 500);
-  if (!address && !hasCoords) throw new HttpError(400, 'Yetkazib berish manzilini kiriting');
-
-  const method = config.shop.paymentMethods.find((m) => m.id === paymentMethod) ?? config.shop.paymentMethods[0];
+  if (!pickup && !address && !hasCoords) throw new HttpError(400, 'Yetkazib berish manzilini kiriting');
 
   const orderItems = [...lines.values()].map(({ productId, color, qty }) => {
     const p = productById.get(productId);
@@ -122,8 +120,9 @@ export async function createOrder(req, res) {
     };
   });
 
-  const totalCents = orderItems.reduce((sum, it) => sum + cents(it.price) * it.qty, 0) + cents(config.shop.deliveryPrice);
-  const total = totalCents / 100;
+  // Katalog narxi. Yakuniy narxni admin mijoz bilan kelishib kiritadi
+  const itemsCents = orderItems.reduce((sum, it) => sum + cents(it.price) * it.qty, 0);
+  const total = (itemsCents + (pickup ? 0 : cents(config.shop.deliveryPrice))) / 100;
 
   const user = await User.upsertFromTelegram(req.tgUser, { phone: normalizedPhone });
 
@@ -131,13 +130,22 @@ export async function createOrder(req, res) {
     userId: user.id,
     items: orderItems,
     total,
-    location: address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
+    deliveryType: pickup ? PICKUP : 'yetkazish',
+    location: pickup ? "Do'kondan olib ketish" : address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`,
     latitude: hasCoords ? lat : null,
     longitude: hasCoords ? lng : null,
-    paymentMethod: method.id,
+    lang: lang === 'ru' ? 'ru' : 'uz',
   });
 
-  const notified = req.tgUser.isDev ? false : await sendOrderConfirmation(getBot(), req.tgUser.id);
+  // Brauzerdagi sinov (DEV_AUTH) buyurtmasi haqida hech kimga xabar ketmaydi
+  const notified = req.tgUser.isDev ? false : await orderCreated(order);
 
   res.status(201).json({ order, notified });
+}
+
+/** Profildagi "To'lov qilish" — to'lov usullari xabari botga qayta yuboriladi */
+export async function requestPayment(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "ID noto'g'ri");
+  res.json({ notified: await resendPaymentMenu(id, req.tgUser.id) });
 }

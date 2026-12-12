@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Home, LoaderCircle, MapPin, Phone, ShoppingBag, Trash2 } from 'lucide-react';
+import { ExternalLink, Home, LoaderCircle, MapPin, Phone, ShoppingBag, Store, Trash2, Truck } from 'lucide-react';
 import LocationField, { type Coords } from '@/components/features/location/LocationField';
 import { useCart } from '@/hooks/useCart';
-import { closeApp, confirmDialog, haptic, requestPhone, useTelegram } from '@/hooks/useTelegram';
-import type { Order, SavedAddress } from '@/lib/types';
+import { closeApp, confirmDialog, haptic, openLink, requestPhone, useTelegram } from '@/hooks/useTelegram';
+import type { DeliveryType, Order, SavedAddress } from '@/lib/types';
 import { colorLabel } from '@/lib/i18n';
 import { money } from '@/lib/utils';
 import { useAddressStore } from '@/store/addressStore';
@@ -15,13 +15,14 @@ import { useShopStore } from '@/store/shopStore';
 import { useUiStore } from '@/store/uiStore';
 import CartList from './CartList';
 import OrderSuccess from './OrderSuccess';
-import PaymentPicker from './PaymentPicker';
 
 export default function CartScreen() {
   const t = useT();
   const lang = useLang();
   const { isTelegram } = useTelegram();
-  const { items, delivery, total, setQty, clearCart, placeOrder } = useCart();
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>('yetkazish');
+  const pickup = deliveryType === 'olib_ketish';
+  const { items, delivery, total, setQty, clearCart, placeOrder } = useCart({ pickup });
   const config = useShopStore((s) => s.config);
   const me = useShopStore((s) => s.me);
   const loadAccount = useShopStore((s) => s.loadAccount);
@@ -32,7 +33,6 @@ export default function CartScreen() {
   const [address, setAddress] = useState('');
   const [coords, setCoords] = useState<Coords | null>(null);
   const [selectedAddress, setSelectedAddress] = useState<string | null>(null);
-  const [payment, setPayment] = useState('naqd');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState<Order | null>(null);
@@ -69,22 +69,25 @@ export default function CartScreen() {
   const submit = async () => {
     setError('');
     if (phone.replace(/\D/g, '').length < 9) return fail(t('cart.err.phone'));
-    if (!address.trim() && !coords) return fail(t('cart.err.address'));
+    if (!pickup && !address.trim() && !coords) return fail(t('cart.err.address'));
 
     setSubmitting(true);
     try {
       const { order } = await placeOrder({
         phone,
-        location: address.trim(),
-        latitude: coords?.lat ?? null,
-        longitude: coords?.lng ?? null,
-        paymentMethod: payment,
+        deliveryType,
+        location: pickup ? '' : address.trim(),
+        latitude: pickup ? null : (coords?.lat ?? null),
+        longitude: pickup ? null : (coords?.lng ?? null),
+        lang,
       });
       // Manzil keyingi buyurtmalar uchun saqlanadi (Profil → Saqlangan manzillar)
-      useAddressStore.getState().add({ label: '', address: address.trim(), lat: coords?.lat ?? null, lng: coords?.lng ?? null });
+      if (!pickup) {
+        useAddressStore.getState().add({ label: '', address: address.trim(), lat: coords?.lat ?? null, lng: coords?.lng ?? null });
+      }
       haptic.success();
       setSuccess(order);
-      if (isTelegram) setTimeout(closeApp, 1800);
+      if (isTelegram) setTimeout(closeApp, 2500);
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -139,9 +142,38 @@ export default function CartScreen() {
       <CartList items={items} onQty={setQty} />
 
       <section className="mt-6 px-4">
-        <h2 className="text-[17px] font-bold">{t('cart.delivery')}</h2>
+        <h2 className="text-[17px] font-bold">{t('cart.howToGet')}</h2>
 
-        <div className="mt-3 space-y-2.5">
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {(
+            [
+              { id: 'yetkazish', icon: Truck, label: t('cart.courier'), hint: t('common.from', { price: money(config?.deliveryPrice ?? 0) }) },
+              { id: 'olib_ketish', icon: Store, label: t('cart.pickup'), hint: t('cart.pickupFree') },
+            ] as const
+          ).map(({ id, icon: Icon, label, hint }) => {
+            const active = deliveryType === id;
+            return (
+              <button
+                key={id}
+                aria-pressed={active}
+                onClick={() => {
+                  haptic.select();
+                  setError('');
+                  setDeliveryType(id);
+                }}
+                className={`flex flex-col items-start rounded-2xl p-3.5 text-left transition-all ${
+                  active ? 'bg-white ring-2 ring-brand' : 'bg-soft ring-1 ring-transparent'
+                }`}
+              >
+                <Icon size={20} className={active ? 'text-brand' : 'text-muted'} />
+                <span className="mt-2 text-[13.5px] font-semibold leading-tight">{label}</span>
+                <span className="mt-0.5 text-[12px] text-muted">{hint}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-2.5 space-y-2.5">
           <div className="flex h-14 items-center gap-3 rounded-2xl bg-soft pl-4 pr-1.5">
             <Phone size={18} className="shrink-0 text-muted" />
             <input
@@ -159,7 +191,21 @@ export default function CartScreen() {
             )}
           </div>
 
-          {savedAddresses.length > 0 && (
+          {pickup && (
+            <div className="flex items-center gap-3 rounded-2xl bg-soft px-4 py-3.5">
+              <Store size={18} className="shrink-0 text-muted" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-medium">{config?.address}</p>
+                {config?.mapUrl && (
+                  <button onClick={() => openLink(config.mapUrl)} className="mt-0.5 flex items-center gap-1 text-[12.5px] font-semibold text-brand">
+                    {t('loc.openMap')} <ExternalLink size={12} />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!pickup && savedAddresses.length > 0 && (
             <div>
               <p className="px-1 pb-1.5 pt-1 text-[12.5px] font-semibold text-muted">{t('cart.savedAddresses')}</p>
               <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
@@ -187,32 +233,34 @@ export default function CartScreen() {
             </div>
           )}
 
-          <div className="flex items-start gap-3 rounded-2xl bg-soft px-4 pt-4">
-            <MapPin size={18} className="mt-0.5 shrink-0 text-muted" />
-            <textarea
-              value={address}
-              onChange={(e) => {
-                setAddress(e.target.value);
-                setSelectedAddress(null);
-              }}
-              placeholder={t('cart.addressPlaceholder')}
-              rows={2}
-              className="min-h-[56px] flex-1 resize-none bg-transparent pb-3 text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-muted"
-            />
-          </div>
+          {!pickup && (
+            <>
+              <div className="flex items-start gap-3 rounded-2xl bg-soft px-4 pt-4">
+                <MapPin size={18} className="mt-0.5 shrink-0 text-muted" />
+                <textarea
+                  value={address}
+                  onChange={(e) => {
+                    setAddress(e.target.value);
+                    setSelectedAddress(null);
+                  }}
+                  placeholder={t('cart.addressPlaceholder')}
+                  rows={2}
+                  className="min-h-[56px] flex-1 resize-none bg-transparent pb-3 text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-muted"
+                />
+              </div>
 
-          <LocationField
-            value={coords}
-            onChange={(c) => {
-              setCoords(c);
-              setSelectedAddress(null);
-            }}
-            onError={setError}
-          />
+              <LocationField
+                value={coords}
+                onChange={(c) => {
+                  setCoords(c);
+                  setSelectedAddress(null);
+                }}
+                onError={setError}
+              />
+            </>
+          )}
         </div>
       </section>
-
-      <PaymentPicker methods={config?.paymentMethods ?? []} value={payment} onChange={setPayment} />
 
       <section className="mt-6 px-4">
         <div className="rounded-[24px] bg-soft p-4">
@@ -226,14 +274,18 @@ export default function CartScreen() {
               <span className="shrink-0 font-semibold">{money(price * qty)}</span>
             </div>
           ))}
-          <div className="flex items-start justify-between gap-3 py-1 text-[14px]">
-            <span className="text-ink/75">{t('cart.delivery')}</span>
-            <span className="shrink-0 font-semibold">{t('common.from', { price: money(delivery) })}</span>
-          </div>
-          <p className="mt-1 text-[12px] leading-snug text-muted">{t('cart.deliveryNote')}</p>
+          {!pickup && (
+            <>
+              <div className="flex items-start justify-between gap-3 py-1 text-[14px]">
+                <span className="text-ink/75">{t('cart.delivery')}</span>
+                <span className="shrink-0 font-semibold">{t('common.from', { price: money(delivery) })}</span>
+              </div>
+              <p className="mt-1 text-[12px] leading-snug text-muted">{t('cart.deliveryNote')}</p>
+            </>
+          )}
           <div className="my-3 border-t border-dashed border-[#d9dce5]" />
           <div className="flex items-end justify-between">
-            <span className="text-[15px] font-semibold text-ink/70">{t('common.total')}</span>
+            <span className="text-[15px] font-semibold text-ink/70">{t('cart.catalogTotal')}</span>
             <motion.span key={total} initial={{ scale: 0.92 }} animate={{ scale: 1 }} className="text-[28px] font-extrabold tracking-[-0.03em]">
               {money(total)}
             </motion.span>
@@ -262,7 +314,7 @@ export default function CartScreen() {
           {submitting && <LoaderCircle size={20} className="animate-spin" />}
           {submitting ? t('cart.submitting') : t('cart.submit')}
         </motion.button>
-        <p className="mt-3 text-center text-[12px] text-muted">{t('cart.afterSubmit')}</p>
+        <p className="mt-3 text-center text-[12.5px] leading-snug text-muted">{t('cart.afterSubmit')}</p>
       </section>
     </div>
   );

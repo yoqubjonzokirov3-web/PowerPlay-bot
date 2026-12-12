@@ -4,7 +4,7 @@ import { useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Plus } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { hasPriceRange } from '@/lib/catalog';
+import { hasPriceRange, isPremium } from '@/lib/catalog';
 import { categoryLabel } from '@/lib/i18n';
 import type { Product } from '@/lib/types';
 import { money } from '@/lib/utils';
@@ -52,12 +52,7 @@ export default function ProductCard({ product, compact = false, label = 'brand' 
     >
       <div className="relative aspect-square overflow-hidden rounded-[16px] bg-white">
         <img src={product.imageUrl} alt={product.name} loading="lazy" className="h-full w-full object-contain" />
-        {product.bestseller && (
-          <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-[3px] text-[10px] font-semibold text-ink shadow-sm backdrop-blur">
-            {t('product.hit')}
-          </span>
-        )}
-        {product.premium && (
+        {isPremium(product) && (
           <span className="absolute right-2 top-2 rounded-full bg-night/80 px-2 py-[3px] text-[10px] font-semibold text-white backdrop-blur">
             Premium
           </span>

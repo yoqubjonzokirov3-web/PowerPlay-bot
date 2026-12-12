@@ -8,9 +8,13 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+/// Tartib: kutilmoqda → kelishildi → tolandi → yetkazildi (yoki bekor)
 enum OrderStatus {
   kutilmoqda
   yetkazildi
+  kelishildi
+  tolandi
+  bekor
 }
 
 model User {
@@ -45,18 +49,34 @@ model Product {
 }
 
 model Order {
-  id            Int         @id @default(autoincrement())
-  userId        Int
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items         Json
-  total         Decimal     @db.Decimal(10, 2) // USD
-  location      String
-  latitude      Float?
-  longitude     Float?
-  paymentMethod String      @default("naqd")
-  status        OrderStatus @default(kutilmoqda)
-  createdAt     DateTime    @default(now())
+  id             Int         @id @default(autoincrement())
+  userId         Int
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items          Json
+  total          Decimal     @db.Decimal(10, 2) // USD, katalog narxi (yetkazish bilan)
+  agreedTotal    Decimal?    @db.Decimal(10, 2) // USD, kelishilgan yakuniy summa (yetkazish bilan)
+  agreedDelivery Decimal?    @db.Decimal(10, 2) // USD, agreedTotal ichidagi yetkazish qismi
+  agreedSom      Int? // kelishilgan summa so'mda (karta to'lovi uchun)
+  deliveryType   String      @default("yetkazish") // yetkazish | olib_ketish
+  location       String
+  latitude       Float?
+  longitude      Float?
+  paymentMethod  String      @default("") // narx kelishilgandan keyin tanlanadi
+  receiptFileId  String? // chek: Telegram file_id
+  receiptKind    String? // photo | document
+  receiptAt      DateTime?
+  paidAt         DateTime?
+  lang           String      @default("uz") // mijozga bot xabarlari tili
+  status         OrderStatus @default(kutilmoqda)
+  createdAt      DateTime    @default(now())
 
   @@index([userId])
   @@index([createdAt])
+}
+
+/// Do'kon sozlamalari (masalan "card": { number, holder })
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }

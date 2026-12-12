@@ -1,29 +1,71 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, MapPin, RefreshCw, Search, ShoppingCart, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { ExternalLink, MapPin, Receipt, RefreshCw, Search, ShoppingCart, Store, Trash2 } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorBar from '@/components/ui/ErrorBar';
 import PageHeader from '@/components/ui/PageHeader';
 import StatCard from '@/components/ui/StatCard';
 import { adminApi } from '@/lib/api';
-import type { AdminStats, Order, OrderStatus } from '@/lib/types';
-import { date, money, PAYMENT_LABELS, time } from '@/lib/utils';
+import type { AdminStats, Order, OrderStatus, OrderUpdate, PaymentSettings } from '@/lib/types';
+import { date, money, PAYMENT_LABELS, som, time } from '@/lib/utils';
+import AgreePriceModal from './AgreePriceModal';
+import ReceiptModal from './ReceiptModal';
 
 const POLL_MS = 5000;
 const TITLE = 'PowerPlay Admin';
 
+const STATUS: Record<OrderStatus, { label: string; cls: string }> = {
+  kutilmoqda: { label: "Yangi so'rov", cls: 'bg-amber-50 text-amber-700' },
+  kelishildi: { label: 'Narx kelishildi', cls: 'bg-brand-50 text-brand' },
+  tolandi: { label: "To'landi", cls: 'bg-emerald-50 text-emerald-700' },
+  yetkazildi: { label: 'Topshirildi', cls: 'bg-emerald-600 text-white' },
+  bekor: { label: 'Bekor qilindi', cls: 'bg-soft text-muted' },
+};
+
 const FILTERS: { id: OrderStatus | ''; label: string }[] = [
   { id: '', label: 'Barchasi' },
-  { id: 'kutilmoqda', label: 'Kutilmoqda' },
-  { id: 'yetkazildi', label: 'Yetkazildi' },
+  ...(Object.keys(STATUS) as OrderStatus[]).map((id) => ({ id, label: STATUS[id].label })),
 ];
 
-const STATUS_STYLE: Record<OrderStatus, string> = {
-  kutilmoqda: 'bg-amber-50 text-amber-700 ring-amber-200',
-  yetkazildi: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+type NextStatus = 'tolandi' | 'yetkazildi' | 'bekor';
+
+/** Tasdiq oynasi matnlari: har bir amaldan keyin mijozga botda xabar ketadi */
+const CONFIRM: Record<NextStatus, { title: string; label: string; text: (o: Order) => string }> = {
+  tolandi: {
+    title: "To'lovni tasdiqlash",
+    label: 'Ha, pul olindi',
+    text: (o) => `#${o.id} buyurtma uchun ${money(o.agreedTotal ?? o.total)} olindimi? Mijozga "To'lovingiz tasdiqlandi" xabari boradi.`,
+  },
+  yetkazildi: {
+    title: 'Buyurtmani topshirish',
+    label: 'Ha, topshirildi',
+    text: (o) => `#${o.id} buyurtma mijozga topshirildimi? Mijozga rahmat xabari boradi.`,
+  },
+  bekor: {
+    title: 'Buyurtmani bekor qilish',
+    label: 'Bekor qilish',
+    text: (o) =>
+      `#${o.id} buyurtma bekor qilinadi va mijozga xabar boradi. Bu amalni qaytarib bo'lmaydi.${
+        o.status === 'tolandi' ? " Diqqat: mijoz pul to'lagan — pulni o'zingiz qaytarasiz." : ''
+      }`,
+  },
 };
+
+const NOT_NOTIFIED = "Saqlandi, lekin mijozga bot xabari yetib bormadi. Unga o'zingiz qo'ng'iroq qiling.";
+
+const Action = ({ onClick, primary, children }: { onClick: () => void; primary?: boolean; children: ReactNode }) => (
+  <button
+    onClick={onClick}
+    className={`flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold ${
+      primary ? 'bg-ink text-white' : 'border border-line text-ink/70 hover:bg-soft'
+    }`}
+  >
+    {children}
+  </button>
+);
 
 export default function OrdersView() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -35,7 +77,14 @@ export default function OrdersView() {
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [newIds, setNewIds] = useState<Set<number>>(() => new Set());
   const [toDelete, setToDelete] = useState<Order | null>(null);
+  const [toConfirm, setToConfirm] = useState<{ order: Order; status: NextStatus } | null>(null);
+  const [agreeing, setAgreeing] = useState<Order | null>(null);
+  const [receiptOf, setReceiptOf] = useState<Order | null>(null);
+  const [payment, setPayment] = useState<PaymentSettings | null>(null);
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  /** Botdagi tugmadan: /admin?order=12 */
+  const linkedId = useRef<number | null>(null);
   const maxSeenId = useRef<number | null>(null);
 
   const load = useCallback(async () => {
@@ -51,6 +100,15 @@ export default function OrdersView() {
       }
       maxSeenId.current = list.reduce((m, o) => Math.max(m, o.id), seen ?? 0);
       setOrders(list);
+      if (linkedId.current !== null) {
+        const linked = list.find((o) => o.id === linkedId.current);
+        linkedId.current = null;
+        if (linked) {
+          setQuery(`#${linked.id}`);
+          if (linked.status === 'kutilmoqda') setAgreeing(linked);
+          else if (linked.status === 'kelishildi' && linked.hasReceipt) setReceiptOf(linked);
+        }
+      }
       setStats(s);
       setUpdatedAt(new Date());
       setError('');
@@ -62,6 +120,11 @@ export default function OrdersView() {
   }, []);
 
   useEffect(() => {
+    linkedId.current = Number(new URLSearchParams(window.location.search).get('order')) || null;
+    adminApi
+      .paymentSettings()
+      .then(setPayment)
+      .catch(() => {});
     load();
     const timer = setInterval(() => document.visibilityState === 'visible' && load(), POLL_MS);
     const onFocus = () => {
@@ -80,18 +143,32 @@ export default function OrdersView() {
     return orders.filter((o) => {
       if (filter && o.status !== filter) return false;
       if (!q) return true;
+      if (/^#\d+$/.test(q)) return o.id === Number(q.slice(1));
       return [o.id, o.user?.name, o.user?.phone, o.user?.username, o.location].join(' ').toLowerCase().includes(q);
     });
   }, [orders, filter, query]);
 
-  const changeStatus = async (order: Order, status: OrderStatus) => {
-    setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
-    try {
-      await adminApi.setOrderStatus(order.id, status);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  const onUpdated = ({ order, notified }: OrderUpdate) => {
+    setOrders((prev) => prev.map((o) => (o.id === order.id ? order : o)));
+    setNotice(notified ? '' : NOT_NOTIFIED);
+    setAgreeing(null);
+    setReceiptOf(null);
+    setToConfirm(null);
     load();
+  };
+
+  const confirmStatus = async () => {
+    if (!toConfirm) return;
+    setBusy(true);
+    try {
+      onUpdated(await adminApi.setOrderStatus(toConfirm.order.id, toConfirm.status));
+    } catch (e) {
+      setToConfirm(null);
+      await load();
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   const confirmDelete = async () => {
@@ -129,18 +206,45 @@ export default function OrdersView() {
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Bugungi buyurtmalar" value={stats?.today ?? '—'} hint={`Jami: ${stats?.total ?? 0} ta`} />
-        <StatCard label="Kutilmoqda" value={stats?.pending ?? '—'} accent="text-amber-600" />
-        <StatCard label="Yetkazildi" value={stats?.delivered ?? '—'} accent="text-emerald-600" />
-        <StatCard label="Umumiy tushum" value={stats ? money(stats.revenue) : '—'} hint={`${stats?.customers ?? 0} ta mijoz`} />
+        <StatCard label="Narx kelishish kerak" value={stats?.pending ?? '—'} hint="Yangi so'rovlar" accent="text-amber-600" />
+        <StatCard
+          label="To'lov kutilmoqda"
+          value={stats?.agreed ?? '—'}
+          hint={stats?.receipts ? `🧾 ${stats.receipts} ta chek tekshirilishi kerak` : `Topshirish kerak: ${stats?.paid ?? 0} ta`}
+          accent="text-brand"
+        />
+        <StatCard
+          label="Tushum (to'langan)"
+          value={stats ? money(stats.revenue) : '—'}
+          hint={`Topshirildi: ${stats?.delivered ?? 0} ta · ${stats?.customers ?? 0} ta mijoz`}
+          accent="text-emerald-600"
+        />
       </div>
 
+      {payment && !payment.cardNumber && (
+        <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-[13.5px] text-amber-800">
+          Karta raqami kiritilmagan — mijozlar Click, Payme va Paynet orqali to'lay olmaydi.{' '}
+          <Link href="/admin/settings" className="font-semibold underline">
+            Kartani kiritish
+          </Link>
+        </p>
+      )}
+      {notice && (
+        <p className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-[13.5px] font-medium text-amber-800">
+          {notice}
+          <button onClick={() => setNotice('')} className="shrink-0 font-semibold underline">
+            Tushunarli
+          </button>
+        </p>
+      )}
+
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-xl bg-soft p-1">
+        <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-xl bg-soft p-1">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
+              className={`whitespace-nowrap rounded-lg px-3.5 py-1.5 text-[13px] font-medium transition-colors ${
                 filter === f.id ? 'bg-white text-ink shadow-sm' : 'text-ink/60'
               }`}
             >
@@ -157,17 +261,17 @@ export default function OrdersView() {
       <ErrorBar message={error} onRetry={load} />
 
       <div className="mt-4 overflow-x-auto rounded-2xl border border-line">
-        <table className="w-full min-w-[900px] text-left text-[13.5px]">
+        <table className="w-full min-w-[1040px] text-left text-[13.5px]">
           <thead className="bg-soft text-[12px] font-semibold uppercase tracking-wide text-muted">
             <tr>
               <th className="px-3 py-3">#</th>
               <th className="px-3 py-3">Mijoz</th>
+              <th className="px-3 py-3">Holati va keyingi qadam</th>
               <th className="px-3 py-3">Telefon</th>
               <th className="px-3 py-3">Nima oldi</th>
               <th className="px-4 py-3 text-right">Jami</th>
-              <th className="px-3 py-3">Lokatsiya</th>
+              <th className="px-3 py-3">Qanday oladi</th>
               <th className="px-3 py-3">To'lov</th>
-              <th className="px-3 py-3">Holati</th>
               <th className="px-3 py-3">Sana</th>
               <th className="px-3 py-3" />
             </tr>
@@ -195,6 +299,39 @@ export default function OrdersView() {
                     <p className="font-semibold">{o.user?.name ?? '—'}</p>
                     {o.user?.username && <p className="text-[12px] text-muted">@{o.user.username}</p>}
                   </td>
+                  <td className="px-3 py-3.5">
+                    <span className={`inline-block whitespace-nowrap rounded-full px-3 py-1 text-[12.5px] font-semibold ${STATUS[o.status].cls}`}>
+                      {STATUS[o.status].label}
+                    </span>
+                    <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+                      {o.status === 'kutilmoqda' && (
+                        <Action primary onClick={() => setAgreeing(o)}>
+                          Narxni kiritish
+                        </Action>
+                      )}
+                      {o.status === 'kelishildi' && !o.hasReceipt && (
+                        <>
+                          <Action primary onClick={() => setToConfirm({ order: o, status: 'tolandi' })}>
+                            Pul olindi
+                          </Action>
+                          <Action onClick={() => setAgreeing(o)}>Narxni o'zgartirish</Action>
+                        </>
+                      )}
+                      {o.hasReceipt && (
+                        <Action primary={o.status === 'kelishildi'} onClick={() => setReceiptOf(o)}>
+                          <Receipt size={14} /> {o.status === 'kelishildi' ? 'Chekni tekshirish' : 'Chek'}
+                        </Action>
+                      )}
+                      {o.status === 'tolandi' && (
+                        <Action primary onClick={() => setToConfirm({ order: o, status: 'yetkazildi' })}>
+                          Topshirildi
+                        </Action>
+                      )}
+                      {(o.status === 'kutilmoqda' || o.status === 'kelishildi' || o.status === 'tolandi') && (
+                        <Action onClick={() => setToConfirm({ order: o, status: 'bekor' })}>Bekor qilish</Action>
+                      )}
+                    </div>
+                  </td>
                   <td className="whitespace-nowrap px-3 py-3.5">
                     {o.user?.phone ? (
                       <a href={`tel:${o.user.phone}`} className="font-medium hover:text-brand">
@@ -215,10 +352,20 @@ export default function OrdersView() {
                       ))}
                     </ul>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-3.5 text-right font-bold">{money(o.total)}</td>
+                  <td className="whitespace-nowrap px-3 py-3.5 text-right">
+                    {o.agreedTotal !== null && o.agreedTotal !== o.total && (
+                      <p className="text-[12px] text-muted line-through">{money(o.total)}</p>
+                    )}
+                    <p className="font-bold">{money(o.agreedTotal ?? o.total)}</p>
+                    {o.agreedSom !== null && <p className="text-[12px] text-muted">{som(o.agreedSom)}</p>}
+                  </td>
                   <td className="min-w-[160px] max-w-[220px] px-3 py-3.5">
                     <p className="flex items-start gap-1.5">
-                      <MapPin size={14} className="mt-0.5 shrink-0 text-muted" />
+                      {o.deliveryType === 'olib_ketish' ? (
+                        <Store size={14} className="mt-0.5 shrink-0 text-muted" />
+                      ) : (
+                        <MapPin size={14} className="mt-0.5 shrink-0 text-muted" />
+                      )}
                       <span className="break-words">{o.location}</span>
                     </p>
                     {o.latitude != null && o.longitude != null && (
@@ -232,16 +379,8 @@ export default function OrdersView() {
                       </a>
                     )}
                   </td>
-                  <td className="px-3 py-3.5">{PAYMENT_LABELS[o.paymentMethod] ?? o.paymentMethod}</td>
                   <td className="px-3 py-3.5">
-                    <select
-                      value={o.status}
-                      onChange={(e) => changeStatus(o, e.target.value as OrderStatus)}
-                      className={`cursor-pointer rounded-full px-3 py-1.5 text-[12.5px] font-semibold outline-none ring-1 ${STATUS_STYLE[o.status]}`}
-                    >
-                      <option value="kutilmoqda">Kutilmoqda</option>
-                      <option value="yetkazildi">Yetkazildi</option>
-                    </select>
+                    {o.paymentMethod ? (PAYMENT_LABELS[o.paymentMethod] ?? o.paymentMethod) : <span className="text-muted">Tanlanmagan</span>}
                   </td>
                   <td className="whitespace-nowrap px-3 py-3.5">
                     <p>{date(o.createdAt)}</p>
@@ -264,6 +403,23 @@ export default function OrdersView() {
           <EmptyState icon={ShoppingCart} title="Buyurtmalar yo'q" text="Mijozlar Mini App orqali buyurtma berganda shu yerda ko'rinadi" />
         )}
       </div>
+
+      {agreeing && (
+        <AgreePriceModal order={agreeing} usdRate={payment?.usdRate ?? null} onClose={() => setAgreeing(null)} onSaved={onUpdated} />
+      )}
+      {receiptOf && <ReceiptModal order={receiptOf} onClose={() => setReceiptOf(null)} onDone={onUpdated} />}
+
+      <ConfirmDialog
+        open={Boolean(toConfirm)}
+        title={toConfirm ? CONFIRM[toConfirm.status].title : ''}
+        text={toConfirm && CONFIRM[toConfirm.status].text(toConfirm.order)}
+        confirmLabel={toConfirm ? CONFIRM[toConfirm.status].label : ''}
+        cancelLabel="Yopish"
+        tone={toConfirm?.status === 'bekor' ? 'danger' : 'primary'}
+        busy={busy}
+        onCancel={() => setToConfirm(null)}
+        onConfirm={confirmStatus}
+      />
 
       <ConfirmDialog
         open={Boolean(toDelete)}

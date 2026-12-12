@@ -9,6 +9,10 @@ export const findColor = (p: Product, name?: string | null) => (name ? p.colors.
 /** Ranglar narxi turlicha bo'lsa — "…dan" deb ko'rsatiladi */
 export const hasPriceRange = (p: Product) => p.colors.some((c) => c.price !== undefined && c.price !== p.price);
 
+/** Premium belgisi — narxi shu summadan (USD) boshlanadigan mahsulotlarda */
+export const PREMIUM_FROM = 300;
+export const isPremium = (p: Product) => p.price >= PREMIUM_FROM;
+
 export interface Group {
   name: string;
   count: number;

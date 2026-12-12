@@ -8,6 +8,7 @@ import ErrorBar from '@/components/ui/ErrorBar';
 import PageHeader from '@/components/ui/PageHeader';
 import { adminApi } from '@/lib/api';
 import type { Product } from '@/lib/types';
+import { isPremium } from '@/lib/catalog';
 import { money } from '@/lib/utils';
 import ProductForm, { EMPTY_PRODUCT, toFormState, type ProductFormState } from './ProductForm';
 import Thumb from './Thumb';
@@ -128,13 +129,10 @@ export default function ProductsView() {
                   <td className="whitespace-nowrap px-4 py-3">{p.warranty || <span className="text-muted">—</span>}</td>
                   <td className="px-4 py-3">
                     <div className="flex gap-1 whitespace-nowrap">
-                      {p.bestseller && (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-semibold text-amber-700">🔥 Xit</span>
-                      )}
-                      {p.premium && (
+                      {isPremium(p) && (
                         <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11.5px] font-semibold text-violet-700">💎 Premium</span>
                       )}
-                      {!p.bestseller && !p.premium && <span className="text-muted">—</span>}
+                      {!isPremium(p) && <span className="text-muted">—</span>}
                     </div>
                   </td>
                   <td className="px-4 py-3">

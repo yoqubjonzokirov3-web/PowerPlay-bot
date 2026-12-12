@@ -20,8 +20,8 @@ export interface Product {
   category: string;
   brand: string;
   colors: ProductColor[];
+  /** Bosh sahifadagi «Ommabop» ro'yxatida oldinda turadi (belgisi yo'q) */
   bestseller: boolean;
-  premium: boolean;
 }
 
 export interface PaymentMethod {
@@ -49,7 +49,10 @@ export interface Me {
   isDev: boolean;
 }
 
-export type OrderStatus = 'kutilmoqda' | 'yetkazildi';
+/** Yangi → Narx kelishildi → To'landi → Topshirildi (yoki Bekor qilindi) */
+export type OrderStatus = 'kutilmoqda' | 'kelishildi' | 'tolandi' | 'yetkazildi' | 'bekor';
+
+export type DeliveryType = 'yetkazish' | 'olib_ketish';
 
 export interface OrderItem {
   productId: number | null;
@@ -72,11 +75,21 @@ export interface OrderUser {
 export interface Order {
   id: number;
   items: OrderItem[];
+  /** Katalog narxi (USD) */
   total: number;
+  /** Kelishilgan yakuniy summa (USD), yetkazish bilan; kelishilmagan bo'lsa — null */
+  agreedTotal: number | null;
+  agreedDelivery: number | null;
+  /** Kelishilgan summa so'mda */
+  agreedSom: number | null;
+  deliveryType: DeliveryType;
   location: string;
   latitude: number | null;
   longitude: number | null;
+  /** Narx kelishilgandan keyin botda tanlanadi; tanlanmagan bo'lsa — '' */
   paymentMethod: string;
+  hasReceipt: boolean;
+  receiptKind: 'photo' | 'document' | null;
   status: OrderStatus;
   createdAt: string;
   user?: OrderUser;
@@ -88,16 +101,36 @@ export interface NewOrder {
   location: string;
   latitude: number | null;
   longitude: number | null;
-  paymentMethod: string;
+  deliveryType: DeliveryType;
+  lang: 'uz' | 'ru';
 }
 
 export interface AdminStats {
   total: number;
   pending: number;
+  agreed: number;
+  /** Tekshirilishi kerak bo'lgan cheklar */
+  receipts: number;
+  paid: number;
   delivered: number;
+  /** Faqat to'langan buyurtmalar */
   revenue: number;
   today: number;
   customers: number;
+}
+
+export interface PaymentSettings {
+  /** 16 raqam yoki '' */
+  cardNumber: string;
+  cardHolder: string;
+  /** 1 USD necha so'm */
+  usdRate: number | null;
+}
+
+/** notified=false — mijozga bot xabari yetib bormadi */
+export interface OrderUpdate {
+  order: Order;
+  notified: boolean;
 }
 
 export type ProductInput = Omit<Product, 'id'>;

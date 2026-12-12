@@ -1,25 +1,31 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Phone, Receipt, RefreshCw, RotateCcw } from 'lucide-react';
+import { LoaderCircle, Phone, Receipt, RefreshCw, RotateCcw, Wallet } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { useTelegram } from '@/hooks/useTelegram';
+import { closeApp, haptic, useTelegram } from '@/hooks/useTelegram';
+import { shopApi } from '@/lib/api';
 import { colorLabel, type TKey } from '@/lib/i18n';
-import type { OrderStatus } from '@/lib/types';
-import { dateTime, money, toCents } from '@/lib/utils';
+import type { Order, OrderStatus } from '@/lib/types';
+import { dateTime, money, som, toCents } from '@/lib/utils';
 import { useLang, useT } from '@/store/langStore';
 import { useShopStore } from '@/store/shopStore';
+import { useUiStore } from '@/store/uiStore';
 import SavedAddresses from './SavedAddresses';
 
 const STATUS: Record<OrderStatus, { label: TKey; cls: string }> = {
   kutilmoqda: { label: 'status.kutilmoqda', cls: 'bg-amber-50 text-amber-700' },
+  kelishildi: { label: 'status.kelishildi', cls: 'bg-brand-50 text-brand' },
+  tolandi: { label: 'status.tolandi', cls: 'bg-emerald-50 text-emerald-700' },
   yetkazildi: { label: 'status.yetkazildi', cls: 'bg-emerald-50 text-emerald-700' },
+  bekor: { label: 'status.bekor', cls: 'bg-soft text-muted' },
 };
 
 export default function ProfileScreen() {
   const t = useT();
   const lang = useLang();
-  const { user } = useTelegram();
+  const { user, isTelegram } = useTelegram();
   const me = useShopStore((s) => s.me);
   const orders = useShopStore((s) => s.orders);
   const ordersLoading = useShopStore((s) => s.ordersLoading);
@@ -28,7 +34,30 @@ export default function ProfileScreen() {
 
   const name = me?.name || [user?.first_name, user?.last_name].filter(Boolean).join(' ') || t('common.guest');
   const username = me?.username || user?.username;
-  const spent = orders.reduce((s, o) => s + toCents(o.total), 0) / 100;
+  // Faqat to'langan buyurtmalar
+  const spent =
+    orders.filter((o) => o.status === 'tolandi' || o.status === 'yetkazildi').reduce((s, o) => s + toCents(o.agreedTotal ?? o.total), 0) / 100;
+
+  const [payingId, setPayingId] = useState<number | null>(null);
+
+  /** To'lov usullari botga yuboriladi va Mini App yopiladi — mijoz suhbatda tanlaydi */
+  const pay = async (order: Order) => {
+    const { showToast } = useUiStore.getState();
+    setPayingId(order.id);
+    try {
+      const { notified } = await shopApi.requestPayment(order.id);
+      showToast(t(notified ? 'profile.paySent' : 'profile.payFailed'));
+      if (notified) haptic.success();
+      else haptic.error();
+      if (notified && isTelegram) setTimeout(closeApp, 900);
+    } catch (e) {
+      haptic.error();
+      showToast((e as Error).message);
+      loadAccount();
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   return (
     <div className="pb-nav" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
@@ -115,9 +144,28 @@ export default function ProfileScreen() {
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
-                  <span className="text-[13px] text-muted">{t('common.total')}</span>
-                  <span className="text-[17px] font-extrabold">{money(o.total)}</span>
+                  <span className="text-[13px] text-muted">{t(o.agreedTotal === null ? 'profile.catalogPrice' : 'profile.agreedPrice')}</span>
+                  <span className="text-right">
+                    {o.agreedTotal !== null && o.agreedTotal < o.total && (
+                      <span className="mr-1.5 text-[13px] text-muted line-through">{money(o.total)}</span>
+                    )}
+                    <span className="text-[17px] font-extrabold">{money(o.agreedTotal ?? o.total)}</span>
+                    {o.agreedSom !== null && <span className="block text-[12px] text-muted">{som(o.agreedSom, t('profile.som'))}</span>}
+                  </span>
                 </div>
+
+                {o.status === 'kutilmoqda' && <p className="mt-2 text-[12.5px] leading-snug text-muted">{t('profile.hint.kutilmoqda')}</p>}
+                {o.status === 'kelishildi' && o.hasReceipt && <p className="mt-2 text-[12.5px] leading-snug text-muted">{t('profile.hint.receipt')}</p>}
+                {o.status === 'kelishildi' && !o.hasReceipt && (
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => pay(o)}
+                    disabled={payingId !== null}
+                    className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[14.5px] font-semibold text-white disabled:opacity-70"
+                  >
+                    {payingId === o.id ? <LoaderCircle size={17} className="animate-spin" /> : <Wallet size={17} />} {t('profile.pay')}
+                  </motion.button>
+                )}
 
                 <motion.button
                   whileTap={{ scale: 0.97 }}

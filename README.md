@@ -88,10 +88,17 @@ Deploy'dan keyin Render'da `WEBAPP_URL` ni Vercel manziliga qo'ying — bot **"�
 
 ## Buyurtma oqimi
 
-1. Mijoz Mini App'da savatchani to'ldiradi → telefon, manzil/lokatsiya va to'lov usulini tanlaydi → **Buyurtmani tasdiqlash**.
-2. Backend Telegram `initData` imzosini tekshiradi, narxlarni (USD) bazadan qayta hisoblaydi va buyurtmani saqlaydi.
-3. Mini App yopiladi, bot mijozga yozadi: *"Buyurtmangiz muvaffaqiyatli qabul qilindi! Menejerimiz tez orada bog'lanadi 🎧"*
-4. Buyurtma Admin Panelda (har 5 soniyada yangilanadi) ko'rinadi; admin holatni `kutilmoqda` → `yetkazildi` ga o'zgartiradi.
+Avval narx kelishiladi, keyin to'lov qilinadi. Holatlar: `kutilmoqda` → `kelishildi` → `tolandi` → `yetkazildi` (yoki `bekor`).
+
+1. **So'rov.** Mijoz savatchada yetkazib berish yoki do'kondan olib ketishni tanlab, **Narxni kelishish** ni bosadi. Backend `initData` imzosini tekshiradi va narxlarni bazadan qayta hisoblaydi. Bot mijozga tasdiq, `ADMIN_TELEGRAM_IDS` dagi adminlarga so'rov tafsilotini yuboradi.
+2. **Kelishuv.** Admin mijoz bilan gaplashib, panelda yakuniy narxni kiritadi (USD va so'm). Mijozga botda to'lov tugmalari boradi.
+3. **To'lov.** Karta (Click/Payme/Paynet): bot karta raqamini ko'rsatadi, mijoz chek rasmini botga yuboradi, chek adminlarga boradi. Naqd: bot do'kon manzili va buyurtma raqamini ko'rsatadi.
+4. **Tasdiq.** Admin pul tushganini tekshirib, botda yoki panelda tasdiqlaydi (yoki chekni qaytaradi), keyin **Topshirildi** deb belgilaydi. Har bosqichda mijozga xabar boradi.
+
+Karta raqami va dollar kursi Admin panel → **To'lov** bo'limida kiritiladi (bazada saqlanadi). Tushum faqat to'langan buyurtmalardan hisoblanadi.
+Mantiq: `src/services/orderFlow.js`, xabar matnlari: `src/services/orderMessages.js`, bot tugmalari: `src/controllers/paymentBotController.js`.
+
+Admin xabar olishi uchun botda bir marta `/start` bosgan bo'lishi kerak.
 
 ## Foydali buyruqlar
 

@@ -15,6 +15,9 @@ export const money = (usd: number | string | null | undefined): string => {
   return c % 100 === 0 ? usdWhole.format(c / 100) : usdCents.format(c / 100);
 };
 
+/** 1690000 → "1 690 000 so'm" */
+export const som = (value: number, unit = "so'm"): string => `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${unit}`;
+
 // ── Telefon va sana ──────────────────────────────────
 
 export const prettyPhone = (p: string): string =>
@@ -42,7 +45,7 @@ export function time(value: string | Date, withSeconds = false): string {
 }
 
 export const PAYMENT_LABELS: Record<string, string> = {
-  naqd: 'Naqd',
+  naqd: "Do'konda naqd",
   terminal: 'Terminal',
   click: 'Click',
   payme: 'Payme',

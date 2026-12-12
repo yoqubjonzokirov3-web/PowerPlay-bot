@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut, Package, ShoppingCart } from 'lucide-react';
+import { CreditCard, LogOut, Package, ShoppingCart } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
 import { adminAuth, LOGOUT_EVENT } from '@/lib/api';
 import LoginForm from './LoginForm';
@@ -11,6 +11,7 @@ import LoginForm from './LoginForm';
 const NAV = [
   { href: '/admin', label: 'Buyurtmalar', icon: ShoppingCart },
   { href: '/admin/products', label: 'Mahsulotlar', icon: Package },
+  { href: '/admin/settings', label: "To'lov", icon: CreditCard },
 ];
 
 /** Admin panel: token bo'lmasa — login, bo'lsa — sidebar + sahifa */

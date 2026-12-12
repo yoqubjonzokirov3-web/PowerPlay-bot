@@ -1,4 +1,4 @@
-import type { AdminStats, Me, NewOrder, Order, OrderStatus, Product, ProductInput, ShopConfig } from './types';
+import type { AdminStats, Me, NewOrder, Order, OrderStatus, OrderUpdate, PaymentSettings, Product, ProductInput, ShopConfig } from './types';
 import { storage } from './utils';
 import { tr } from '@/store/langStore';
 
@@ -18,9 +18,11 @@ interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   networkError?: string;
+  /** Javob JSON emas, fayl */
+  blob?: boolean;
 }
 
-async function request<T>(path: string, { method = 'GET', body, headers = {}, networkError }: RequestOptions = {}): Promise<T> {
+async function request<T>(path: string, { method = 'GET', body, headers = {}, networkError, blob }: RequestOptions = {}): Promise<T> {
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   let res: Response;
@@ -34,6 +36,7 @@ async function request<T>(path: string, { method = 'GET', body, headers = {}, ne
     throw new ApiError(networkError ?? tr('common.networkError'), 0);
   }
 
+  if (blob && res.ok) return (await res.blob()) as T;
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) throw new ApiError(data?.error || tr('common.serverError'), res.status);
   return data as T;
@@ -53,6 +56,9 @@ export const shopApi = {
   orders: () => request<Order[]>('/client/orders', { headers: tgHeaders() }),
   createOrder: (payload: NewOrder) =>
     request<{ order: Order; notified: boolean }>('/client/orders', { method: 'POST', body: payload, headers: tgHeaders() }),
+  /** To'lov usullari xabarini botga qayta yuborish */
+  requestPayment: (id: number) =>
+    request<{ notified: boolean }>(`/client/orders/${id}/payment`, { method: 'POST', headers: tgHeaders() }),
 };
 
 // ── Admin panel (JWT bilan) ──────────────────────────
@@ -95,13 +101,19 @@ export const adminApi = {
   login: (username: string, password: string) =>
     adminRequest<{ token: string; username: string }>('/login', { method: 'POST', body: { username, password } }),
   stats: () => adminRequest<AdminStats>('/stats'),
-  orders: (status?: OrderStatus) => adminRequest<Order[]>(`/orders${status ? `?status=${status}` : ''}`),
+  orders: () => adminRequest<Order[]>('/orders'),
+  agreeOrder: (id: number, data: { price: number; delivery: number; som: number | null }) =>
+    adminRequest<OrderUpdate>(`/orders/${id}/agree`, { method: 'PATCH', body: data }),
   setOrderStatus: (id: number, status: OrderStatus) =>
-    adminRequest<Order>(`/orders/${id}/status`, { method: 'PATCH', body: { status } }),
+    adminRequest<OrderUpdate>(`/orders/${id}/status`, { method: 'PATCH', body: { status } }),
+  receipt: (id: number) => adminRequest<Blob>(`/orders/${id}/receipt`, { blob: true }),
+  rejectReceipt: (id: number) => adminRequest<OrderUpdate>(`/orders/${id}/reject-receipt`, { method: 'POST' }),
   deleteOrder: (id: number) => adminRequest<null>(`/orders/${id}`, { method: 'DELETE' }),
   products: () => adminRequest<Product[]>('/products'),
   createProduct: (data: ProductInput) => adminRequest<Product>('/products', { method: 'POST', body: data }),
   updateProduct: (id: number, data: Partial<ProductInput>) =>
     adminRequest<Product>(`/products/${id}`, { method: 'PUT', body: data }),
+  paymentSettings: () => adminRequest<PaymentSettings>('/settings/payment'),
+  savePaymentSettings: (data: PaymentSettings) => adminRequest<PaymentSettings>('/settings/payment', { method: 'PUT', body: data }),
   deleteProduct: (id: number) => adminRequest<null>(`/products/${id}`, { method: 'DELETE' }),
 };

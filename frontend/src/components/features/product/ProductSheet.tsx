@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { CircleCheck, Minus, Plus, ShieldCheck, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { haptic } from '@/hooks/useTelegram';
-import { colorImage, colorPrice } from '@/lib/catalog';
+import { colorImage, colorPrice, isPremium } from '@/lib/catalog';
 import { textLabel } from '@/lib/catalogText';
 import { categoryLabel, colorLabel } from '@/lib/i18n';
 import type { Product } from '@/lib/types';
@@ -108,8 +108,7 @@ function Sheet({ product, onClose }: { product: Product; onClose: () => void }) 
             <X size={18} strokeWidth={2.4} />
           </button>
           <div className="absolute bottom-3 left-4 flex gap-1.5">
-            {product.bestseller && <span className="rounded-full bg-soft px-2.5 py-1 text-[11px] font-semibold">{t('product.hit')}</span>}
-            {product.premium && <span className="rounded-full bg-night/85 px-2.5 py-1 text-[11px] font-semibold text-white">💎 Premium</span>}
+            {isPremium(product) && <span className="rounded-full bg-night/85 px-2.5 py-1 text-[11px] font-semibold text-white">💎 Premium</span>}
           </div>
         </div>
 
