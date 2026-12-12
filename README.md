@@ -101,11 +101,12 @@ Deploy'dan keyin Render'da `WEBAPP_URL` ni Vercel manziliga qo'ying — bot **"�
 | `npm run db:migrate` | sxema o'zgarsa — yangi migratsiya            |
 | `npm run db:reseed`  | katalogni `prisma/catalog.js` dagi ro'yxat bilan to'liq almashtirish (eski mahsulotlar o'chadi!) |
 | `npm run db:sync-images` | `frontend/public/products/` dagi rasmlarni bazadagi mahsulotlarga yozish (faqat rasm yo'llari; `-- --dry` — sinov) |
+| `npm run db:sync-catalog` | narx, kategoriya, tavsif va xususiyatlarni `prisma/catalog.js` + `prisma/info/` dan bazaga yozish (`-- --dry` — sinov, `-- --no-price` — narxsiz) |
 | `npm run build:web`  | Next.js frontend'ni build qilish             |
 
 ## Sozlash
 
-- **Katalog** — [t.me/PowerPlay121](https://t.me/PowerPlay121) kanalidagi aksessuarlar (2026-yil postlari), `prisma/catalog.js` da. Mini App'da: **kategoriya → brend → mahsulot**, rang mahsulot oynasida tanlanadi.
+- **Katalog** — [t.me/PowerPlay121](https://t.me/PowerPlay121) kanalidagi aksessuarlar (2026-yil postlari), `prisma/catalog.js` da, tavsiflar (uz/ru) — `prisma/info/` da. Mini App'da: **kategoriya → brend → mahsulot**, rang mahsulot oynasida tanlanadi.
 - **Kategoriya va brend** — mahsulotning `category` va `brand` maydonlari (Admin → Mahsulotlar). Kategoriya nomlari o'zbekcha saqlanadi, ruscha tarjimasi — `frontend/src/lib/i18n.ts` (`CATEGORY_RU`).
 - **Ranglar** — `colors`: `[{ name, hex, imageUrl?, price? }]`. Rangning o'z rasmi va narxi bo'lishi mumkin; narx berilmasa — mahsulot narxi. Rang nomlari o'zbekcha, ruschasi — `COLOR_RU`.
 - **Narxlar** — AQSh dollarida (`$`), chegirma yo'q. Bazada `Decimal(10,2)`. Ranglar narxi turlicha bo'lsa, mahsulot narxi — eng arzoni ("…dan").

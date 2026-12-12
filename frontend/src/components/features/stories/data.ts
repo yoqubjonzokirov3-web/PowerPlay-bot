@@ -6,7 +6,6 @@ export type Text = Record<Lang, string>;
 
 export interface StorySlide {
   image: string;
-  tag?: Text;
   title: Text;
   text: Text;
   /** filter — katalogda ochiladigan kategoriya (null — barcha kategoriyalar) */
@@ -31,7 +30,6 @@ export const stories: Story[] = [
     slides: [
       {
         image: img('1759820940967-5c865db93c0b'),
-        tag: { uz: "🔥 Eng ko'p sotilganlar", ru: '🔥 Хиты продаж' },
         title: { uz: "Mijozlar eng ko'p tanlaydi", ru: 'Выбор покупателей' },
         text: {
           uz: 'Quloqchin, smart soat, kolonka va powerbanklar — har kuni ishlatiladigan aksessuarlar.',
@@ -48,13 +46,12 @@ export const stories: Story[] = [
     slides: [
       {
         image: img('1783890848515-c0dc28b25ef2'),
-        tag: { uz: '✨ Yangi keldi', ru: '✨ Новое поступление' },
         title: { uz: 'Yangi simsiz quloqchinlar', ru: 'Новые беспроводные наушники' },
         text: {
           uz: 'Samsung Galaxy Buds4, Huawei FreeBuds Pro 5, Sony WF-1000XM6 va boshqalar.',
           ru: 'Samsung Galaxy Buds4, Huawei FreeBuds Pro 5, Sony WF-1000XM6 и другие.',
         },
-        cta: { label: { uz: "Ko'rish", ru: 'Смотреть' }, tab: 'catalog', filter: 'Quloqchinlar' },
+        cta: { label: { uz: "Ko'rish", ru: 'Смотреть' }, tab: 'catalog', filter: 'Simsiz quloqchinlar' },
       },
     ],
   },
@@ -65,7 +62,6 @@ export const stories: Story[] = [
     slides: [
       {
         image: '/products/huawei-watch-gt-6-46-black.webp',
-        tag: { uz: '⌚️ Smart soatlar', ru: '⌚️ Смарт-часы' },
         title: { uz: 'Huawei, Samsung, Amazfit, Xiaomi', ru: 'Huawei, Samsung, Amazfit, Xiaomi' },
         text: {
           uz: "Barcha brendlar bir joyda — rangini tanlang va buyurtma bering.",

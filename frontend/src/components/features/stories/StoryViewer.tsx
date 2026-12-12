@@ -165,10 +165,7 @@ function Viewer({ startIndex, onClose }: { startIndex: number; onClose: () => vo
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 px-5" style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}>
           <motion.div key={`${storyIdx}-${slideIdx}-t`} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }}>
-            {slide.tag && (
-              <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur">{slide.tag[lang]}</span>
-            )}
-            <h3 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-white">{slide.title[lang]}</h3>
+            <h3 className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.02em] text-white">{slide.title[lang]}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-white/85">{slide.text[lang]}</p>
             {slide.cta && (
               <button

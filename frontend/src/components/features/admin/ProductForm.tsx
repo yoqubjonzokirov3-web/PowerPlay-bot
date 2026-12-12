@@ -179,7 +179,7 @@ export default function ProductForm({ product, categories, brands, onClose, onSa
 
           <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <Field label="Kategoriya" hint="Mini App'da avval kategoriya, keyin brend tanlanadi">
-              <input className="input" list="pp-categories" value={form.category} onChange={set('category')} required placeholder="Quloqchinlar" />
+              <input className="input" list="pp-categories" value={form.category} onChange={set('category')} required placeholder="Simsiz quloqchinlar" />
               <datalist id="pp-categories">
                 {categories.map((c) => (
                   <option key={c} value={c} />
